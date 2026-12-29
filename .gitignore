@@ -97,3 +97,8 @@ Desktop.ini
 
 # Tooling runtime files
 .github/modernize/.runtime/
+
+# Local agents & spec/description markdown files
+.agents/
+*.md
+!README.md
