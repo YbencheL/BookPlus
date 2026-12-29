@@ -7,6 +7,7 @@ import { useI18n } from '../context/I18nContext.jsx';
 import {
   createAddress,
   deleteAddress,
+  exportFavorites,
   getAddresses,
   getMyOrders,
   getShippingCities,
@@ -65,6 +66,8 @@ export default function AccountPage() {
   const [wishlist, setWishlist] = useState([]);
   const [wishlistLoading, setWishlistLoading] = useState(false);
   const [wishlistError, setWishlistError] = useState('');
+  const [exportingFormat, setExportingFormat] = useState(null);
+  const [exportError, setExportError] = useState('');
 
   const [addresses, setAddresses] = useState([]);
   const [addressesLoading, setAddressesLoading] = useState(false);
@@ -214,6 +217,7 @@ export default function AccountPage() {
     const target = VALID_TABS.has(nextTab) ? nextTab : 'profile';
     setProfileSuccess(false);
     setProfileError('');
+    setExportError('');
     setNotice('');
     const nextParams = new URLSearchParams(searchParams);
     if (target === 'profile') {
@@ -283,6 +287,33 @@ export default function AccountPage() {
       showNotice(t('account.wishlistAddedToCart'));
     } catch (err) {
       setWishlistError(err.message || t('cart.updateError'));
+    }
+  }
+
+  async function handleExportFavorites(format = 'csv') {
+    if (!token || exportingFormat) return;
+    const normalizedFormat = String(format || 'csv').toLowerCase() === 'pdf' ? 'pdf' : 'csv';
+    setExportError('');
+    setExportingFormat(normalizedFormat);
+    try {
+      const { blob, filename } = await exportFavorites(token, normalizedFormat);
+      const objectUrl = window.URL.createObjectURL(blob);
+      try {
+        const link = document.createElement('a');
+        link.href = objectUrl;
+        link.download = filename || `livremoiplus-favorites.${normalizedFormat}`;
+        link.style.display = 'none';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      } finally {
+        window.setTimeout(() => window.URL.revokeObjectURL(objectUrl), 1000);
+      }
+      showNotice(t('account.exportSuccess'));
+    } catch (err) {
+      setExportError(err.message || t('account.exportError'));
+    } finally {
+      setExportingFormat(null);
     }
   }
 
@@ -388,6 +419,9 @@ export default function AccountPage() {
       wishlistError={wishlistError}
       onRemoveWishlist={handleRemoveWishlist}
       onAddWishlistToCart={handleAddWishlistToCart}
+      onExportFavorites={handleExportFavorites}
+      exportingFormat={exportingFormat}
+      exportError={exportError}
       addresses={addresses}
       addressesLoading={addressesLoading}
       addressesError={addressesError}

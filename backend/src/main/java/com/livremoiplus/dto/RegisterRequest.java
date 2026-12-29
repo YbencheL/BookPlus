@@ -3,6 +3,7 @@ package com.livremoiplus.dto;
 import com.livremoiplus.entity.BookLanguage;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public record RegisterRequest(
@@ -11,7 +12,8 @@ public record RegisterRequest(
         String fullName,
 
         @NotBlank(message = "email is required")
-        @Email(message = "email must be a valid email address")
+        @Email(message = "Please enter a valid email address")
+        @Pattern(regexp = EMAIL_REGEX, message = "Please enter a valid email address")
         @Size(max = 255, message = "email must not exceed 255 characters")
         String email,
 
@@ -27,4 +29,5 @@ public record RegisterRequest(
 
         BookLanguage preferredLanguage
 ) {
+    public static final String EMAIL_REGEX = "^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$";
 }

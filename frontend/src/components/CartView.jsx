@@ -25,6 +25,33 @@ function getCityOption(entry) {
   };
 }
 
+function getRegionOption(entry) {
+  if (typeof entry === 'string') {
+    return { value: entry, label: entry };
+  }
+  const value = entry?.value ?? entry?.name ?? entry?.code ?? '';
+  const label = entry?.label ?? entry?.name ?? value;
+  return { value, label };
+}
+
+function formatAddressLocation(addr) {
+  return [addr?.city, addr?.region, addr?.zipCode].filter(Boolean).join(', ');
+}
+
+function FieldError({ id, message }) {
+  if (!message) return null;
+  return (
+    <p
+      id={id}
+      role="alert"
+      className="text-label-sm font-medium text-error text-start inline-flex items-start gap-1.5"
+    >
+      <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" aria-hidden="true" />
+      <span>{message}</span>
+    </p>
+  );
+}
+
 function CartSkeleton({ t }) {
   return (
     <div
@@ -76,13 +103,30 @@ export default function CartView({
   onUpdateQty,
   onRemoveItem,
   cities = [],
+  regions = [],
   addresses = [],
   selectedAddressId = null,
   onSelectAddress,
   shippingCity = '',
   onCityChange,
+  shippingRegion = '',
+  onRegionChange,
+  shippingZipCode = '',
+  onZipCodeChange,
   shippingAddress = '',
   onAddressChange,
+  addressLabel = '',
+  onAddressLabelChange,
+  recipientName = '',
+  onRecipientNameChange,
+  recipientPhone = '',
+  onRecipientPhoneChange,
+  saveAddress = false,
+  onSaveAddressChange,
+  makeDefaultAddress = false,
+  onMakeDefaultChange,
+  showNewAddressForm = true,
+  onToggleNewAddressForm,
   paymentMethod = 'COD',
   onPaymentChange,
   shippingFee = null,
@@ -94,6 +138,10 @@ export default function CartView({
   t,
 }) {
   const errors = fieldErrors || {};
+  const safeAddresses = Array.isArray(addresses) ? addresses : [];
+  const safeRegions = Array.isArray(regions) ? regions : [];
+  const hasSavedAddresses = safeAddresses.length > 0;
+  const shouldShowForm = !hasSavedAddresses || showNewAddressForm;
   const items = Array.isArray(cart?.items) ? cart.items : [];
   const totalItems = Number.isFinite(cart?.totalItems)
     ? cart.totalItems
@@ -339,117 +387,337 @@ export default function CartView({
             aria-labelledby="shipping-heading"
             className="bg-surface-container rounded-lg p-5 sm:p-6 flex flex-col gap-gutter-md"
           >
-            <h2 id="shipping-heading" className="text-title-lg text-on-surface text-start">
-              {t('checkout.shippingHeading')}
-            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 id="shipping-heading" className="text-title-lg text-on-surface text-start">
+                {t('checkout.shippingHeading')}
+              </h2>
 
-            {Array.isArray(addresses) && addresses.length > 0 && (
-              <div className="flex flex-col gap-2">
-                <p className="text-label-md text-on-surface-variant text-start">
-                  {t('checkout.savedAddresses')}
-                </p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  {addresses.map((addr) => {
+              {hasSavedAddresses && (
+                <button
+                  type="button"
+                  onClick={() => onToggleNewAddressForm?.(!showNewAddressForm)}
+                  className="px-3.5 py-1.5 rounded border border-outline-variant bg-surface hover:border-primary hover:text-primary text-on-surface text-label-md inline-flex items-center gap-1.5 transition-colors duration-120 shrink-0"
+                >
+                  {showNewAddressForm ? (
+                    <>
+                      <MapPin className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>{t('checkout.useSavedList')}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Plus className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>{t('checkout.useNewAddress')}</span>
+                    </>
+                  )}
+                </button>
+              )}
+            </div>
+
+            {/* Selectable Saved Address Cards */}
+            {hasSavedAddresses && !shouldShowForm && (
+              <div className="flex flex-col gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {safeAddresses.map((addr) => {
                     const isSelected =
                       selectedAddressId !== null &&
                       String(selectedAddressId) === String(addr.id);
+                    const street = addr.addressLine || addr.street || '';
+                    const locationLine = formatAddressLocation(addr);
+
                     return (
                       <button
                         key={addr.id}
                         type="button"
                         onClick={() => onSelectAddress?.(addr.id)}
-                        className={`p-3.5 rounded-md border text-start transition-colors duration-120 flex items-start gap-2.5 ${
+                        aria-pressed={isSelected}
+                        className={`p-4 rounded-lg border text-start transition-colors duration-120 flex items-start gap-3 ${
                           isSelected
-                            ? 'border-primary bg-primary-container text-on-primary-container'
-                            : 'border-outline-variant bg-surface hover:border-outline text-on-surface'
+                            ? 'border-primary bg-primary-container/55 ring-1 ring-primary/20'
+                            : 'border-outline-variant bg-surface hover:border-outline'
                         }`}
                       >
-                        <MapPin
-                          className={`w-4 h-4 shrink-0 mt-0.5 ${
-                            isSelected ? 'text-primary' : 'text-on-surface-variant'
+                        <span
+                          className={`mt-0.5 w-4 h-4 rounded-full border inline-flex items-center justify-center shrink-0 transition-colors duration-120 ${
+                            isSelected ? 'border-primary bg-surface' : 'border-outline bg-surface'
                           }`}
                           aria-hidden="true"
-                        />
-                        <span className="min-w-0 flex flex-col gap-0.5">
-                          <span className="text-label-md font-semibold truncate">
-                            {addr.label || addr.city}
+                        >
+                          {isSelected && <span className="w-2 h-2 rounded-full bg-primary" />}
+                        </span>
+
+                        <span className="min-w-0 flex-1 flex flex-col gap-1">
+                          <span className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-label-lg font-semibold text-on-surface truncate">
+                              {addr.label || addr.city}
+                            </span>
+                            {addr.isDefault && (
+                              <span className="px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-label-sm font-semibold shrink-0">
+                                {t('account.defaultBadge')}
+                              </span>
+                            )}
                           </span>
-                          <span className="text-label-sm text-on-surface-variant line-clamp-2">
-                            {addr.addressLine}, {addr.city}
-                          </span>
+
+                          {addr.recipientName && (
+                            <span className="text-body-md font-medium text-on-surface truncate">
+                              {addr.recipientName}
+                            </span>
+                          )}
+
+                          {addr.phone && (
+                            <span
+                              className="text-label-sm text-on-surface-variant tabular-nums"
+                              dir="ltr"
+                            >
+                              {addr.phone}
+                            </span>
+                          )}
+
+                          {street && (
+                            <span className="text-body-md text-on-surface-variant break-words">
+                              {street}
+                            </span>
+                          )}
+
+                          {locationLine && (
+                            <span className="text-label-sm text-on-surface-variant tabular-nums">
+                              {locationLine}
+                            </span>
+                          )}
                         </span>
                       </button>
                     );
                   })}
                 </div>
-              </div>
-            )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md items-start">
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="checkout-city" className="text-label-md text-on-surface text-start">
-                  {t('checkout.city')}
-                </label>
-                <select
-                  id="checkout-city"
-                  value={shippingCity}
-                  onChange={(event) => onCityChange?.(event.target.value)}
-                  aria-invalid={Boolean(errors.shippingCity)}
-                  aria-describedby={errors.shippingCity ? 'checkout-city-error' : undefined}
-                  className={inputClass('shippingCity')}
-                >
-                  <option value="">{t('checkout.selectCity')}</option>
-                  {cities.map((entry) => {
-                    const opt = getCityOption(entry);
-                    return (
-                      <option key={opt.name} value={opt.name}>
-                        {opt.feeMad !== null
-                          ? `${opt.name} — ${formatMad(opt.feeMad)}`
-                          : opt.name}
-                      </option>
-                    );
-                  })}
-                </select>
-                {errors.shippingCity && (
-                  <p id="checkout-city-error" role="alert" className="text-label-sm text-error text-start">
-                    {errors.shippingCity}
-                  </p>
-                )}
-              </div>
-
-              {estimatedDelivery && (
-                <div className="flex flex-col gap-1.5">
-                  <span className="text-label-md text-on-surface text-start">
-                    {t('checkout.estimatedDelivery')}
-                  </span>
-                  <div className="px-3.5 py-2.5 rounded bg-surface border border-outline-variant text-body-md text-on-surface inline-flex items-center gap-2">
+                {estimatedDelivery && (
+                  <div className="px-3.5 py-2.5 rounded-md bg-surface border border-outline-variant text-body-md text-on-surface inline-flex items-center gap-2 self-start">
                     <Truck className="w-4 h-4 text-secondary shrink-0 rtl-flip" aria-hidden="true" />
                     <span className="tabular-nums">{estimatedDelivery}</span>
                   </div>
-                </div>
-              )}
-
-              <div className="flex flex-col gap-1.5 sm:col-span-2">
-                <label htmlFor="checkout-address" className="text-label-md text-on-surface text-start">
-                  {t('checkout.addressLabel')}
-                </label>
-                <textarea
-                  id="checkout-address"
-                  rows={3}
-                  value={shippingAddress}
-                  onChange={(event) => onAddressChange?.(event.target.value)}
-                  placeholder={t('checkout.addressPlaceholder')}
-                  aria-invalid={Boolean(errors.shippingAddress)}
-                  aria-describedby={errors.shippingAddress ? 'checkout-address-error' : undefined}
-                  className={inputClass('shippingAddress')}
-                />
-                {errors.shippingAddress && (
-                  <p id="checkout-address-error" role="alert" className="text-label-sm text-error text-start">
-                    {errors.shippingAddress}
-                  </p>
                 )}
+
+                <FieldError id="checkout-city-error" message={errors.shippingCity} />
+                <FieldError id="checkout-address-error" message={errors.shippingAddress} />
               </div>
-            </div>
+            )}
+
+            {/* New / Editable Shipping Address Form */}
+            {shouldShowForm && (
+              <div className="bg-surface border border-outline-variant rounded-lg p-4 sm:p-5 flex flex-col gap-gutter-md">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md items-start">
+                  {/* Row 1: City | Region */}
+                  <div className="flex flex-col gap-1.5">
+                    <label htmlFor="checkout-city" className="text-label-md text-on-surface text-start">
+                      {t('checkout.city')}
+                    </label>
+                    <select
+                      id="checkout-city"
+                      value={shippingCity}
+                      onChange={(event) => onCityChange?.(event.target.value)}
+                      aria-invalid={Boolean(errors.shippingCity)}
+                      aria-describedby={errors.shippingCity ? 'checkout-city-error' : undefined}
+                      className={inputClass('shippingCity')}
+                    >
+                      <option value="">{t('checkout.selectCity')}</option>
+                      {cities.map((entry) => {
+                        const opt = getCityOption(entry);
+                        return (
+                          <option key={opt.name} value={opt.name}>
+                            {opt.feeMad !== null
+                              ? `${opt.name} — ${formatMad(opt.feeMad)}`
+                              : opt.name}
+                          </option>
+                        );
+                      })}
+                    </select>
+                    <FieldError id="checkout-city-error" message={errors.shippingCity} />
+                  </div>
+
+                  <div className="flex flex-col gap-1.5">
+                    <label htmlFor="checkout-region" className="text-label-md text-on-surface text-start">
+                      {t('checkout.region')}
+                    </label>
+                    <select
+                      id="checkout-region"
+                      value={shippingRegion}
+                      onChange={(event) => onRegionChange?.(event.target.value)}
+                      aria-invalid={Boolean(errors.shippingRegion)}
+                      aria-describedby={errors.shippingRegion ? 'checkout-region-error' : undefined}
+                      className={inputClass('shippingRegion')}
+                    >
+                      <option value="">{t('checkout.selectRegion')}</option>
+                      {safeRegions.map((entry) => {
+                        const opt = getRegionOption(entry);
+                        return opt.value ? (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ) : null;
+                      })}
+                    </select>
+                    <FieldError id="checkout-region-error" message={errors.shippingRegion} />
+                  </div>
+
+                  {/* Row 2: ZIP / Postal Code | Address Label */}
+                  <div className="flex flex-col gap-1.5">
+                    <label htmlFor="checkout-zip" className="text-label-md text-on-surface text-start">
+                      {t('checkout.zipCode')}
+                    </label>
+                    <input
+                      id="checkout-zip"
+                      type="text"
+                      dir="ltr"
+                      inputMode="numeric"
+                      autoComplete="postal-code"
+                      value={shippingZipCode}
+                      onChange={(event) => onZipCodeChange?.(event.target.value)}
+                      placeholder={t('checkout.zipCodePlaceholder')}
+                      aria-invalid={Boolean(errors.shippingZipCode)}
+                      aria-describedby={errors.shippingZipCode ? 'checkout-zip-error' : undefined}
+                      className={inputClass('shippingZipCode', 'tabular-nums')}
+                    />
+                    <FieldError id="checkout-zip-error" message={errors.shippingZipCode} />
+                  </div>
+
+                  <div className="flex flex-col gap-1.5">
+                    <label
+                      htmlFor="checkout-address-label"
+                      className="text-label-md text-on-surface text-start flex items-center justify-between gap-2"
+                    >
+                      <span>{t('checkout.addressLabelField')}</span>
+                      <span className="text-label-sm font-normal text-on-surface-variant">
+                        {t('common.optional')}
+                      </span>
+                    </label>
+                    <input
+                      id="checkout-address-label"
+                      type="text"
+                      value={addressLabel}
+                      onChange={(event) => onAddressLabelChange?.(event.target.value)}
+                      placeholder={t('checkout.addressLabelPlaceholder')}
+                      aria-invalid={Boolean(errors.addressLabel)}
+                      aria-describedby={errors.addressLabel ? 'checkout-address-label-error' : undefined}
+                      className={inputClass('addressLabel')}
+                    />
+                    <FieldError id="checkout-address-label-error" message={errors.addressLabel} />
+                  </div>
+
+                  {/* Row 3: Street Address (full width) */}
+                  <div className="flex flex-col gap-1.5 sm:col-span-2">
+                    <label htmlFor="checkout-address" className="text-label-md text-on-surface text-start">
+                      {t('checkout.addressLabel')}
+                    </label>
+                    <textarea
+                      id="checkout-address"
+                      rows={2}
+                      value={shippingAddress}
+                      onChange={(event) => onAddressChange?.(event.target.value)}
+                      placeholder={t('checkout.addressPlaceholder')}
+                      aria-invalid={Boolean(errors.shippingAddress)}
+                      aria-describedby={errors.shippingAddress ? 'checkout-address-error' : undefined}
+                      className={inputClass('shippingAddress')}
+                    />
+                    <FieldError id="checkout-address-error" message={errors.shippingAddress} />
+                  </div>
+
+                  {/* Row 4: Recipient Name | Phone (only shown when saving address) */}
+                  {saveAddress && (
+                    <>
+                      <div className="flex flex-col gap-1.5">
+                        <label
+                          htmlFor="checkout-recipient-name"
+                          className="text-label-md text-on-surface text-start"
+                        >
+                          {t('checkout.recipientName')}
+                        </label>
+                        <input
+                          id="checkout-recipient-name"
+                          type="text"
+                          autoComplete="name"
+                          value={recipientName}
+                          onChange={(event) => onRecipientNameChange?.(event.target.value)}
+                          aria-invalid={Boolean(errors.recipientName)}
+                          aria-describedby={
+                            errors.recipientName ? 'checkout-recipient-name-error' : undefined
+                          }
+                          className={inputClass('recipientName')}
+                        />
+                        <FieldError
+                          id="checkout-recipient-name-error"
+                          message={errors.recipientName}
+                        />
+                      </div>
+
+                      <div className="flex flex-col gap-1.5">
+                        <label
+                          htmlFor="checkout-recipient-phone"
+                          className="text-label-md text-on-surface text-start"
+                        >
+                          {t('checkout.recipientPhone')}
+                        </label>
+                        <input
+                          id="checkout-recipient-phone"
+                          type="tel"
+                          dir="ltr"
+                          autoComplete="tel"
+                          value={recipientPhone}
+                          onChange={(event) => onRecipientPhoneChange?.(event.target.value)}
+                          placeholder="+212 6 00 00 00 00"
+                          aria-invalid={Boolean(errors.recipientPhone)}
+                          aria-describedby={
+                            errors.recipientPhone ? 'checkout-recipient-phone-error' : undefined
+                          }
+                          className={inputClass('recipientPhone', 'tabular-nums')}
+                        />
+                        <FieldError
+                          id="checkout-recipient-phone-error"
+                          message={errors.recipientPhone}
+                        />
+                      </div>
+                    </>
+                  )}
+                </div>
+
+                {estimatedDelivery && (
+                  <div className="px-3.5 py-2.5 rounded-md bg-secondary-container/70 text-on-secondary-container text-label-md inline-flex items-center gap-2 self-start">
+                    <Truck className="w-4 h-4 shrink-0 rtl-flip" aria-hidden="true" />
+                    <span className="tabular-nums">
+                      {t('checkout.estimatedDelivery')}: {estimatedDelivery}
+                    </span>
+                  </div>
+                )}
+
+                {/* Save / Default Address Checkbox Strip */}
+                <div className="pt-3 border-t border-outline-variant flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6">
+                  <label className="inline-flex items-center gap-2.5 text-body-md text-on-surface cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(saveAddress)}
+                      onChange={(event) => onSaveAddressChange?.(event.target.checked)}
+                      className="w-4 h-4 rounded accent-primary shrink-0"
+                    />
+                    <span>{t('checkout.saveAddressToggle')}</span>
+                  </label>
+
+                  <label
+                    className={`inline-flex items-center gap-2.5 text-body-md select-none ${
+                      saveAddress
+                        ? 'text-on-surface cursor-pointer'
+                        : 'text-on-surface-variant/60 cursor-not-allowed'
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={Boolean(saveAddress && makeDefaultAddress)}
+                      disabled={!saveAddress}
+                      onChange={(event) => onMakeDefaultChange?.(event.target.checked)}
+                      className="w-4 h-4 rounded accent-primary shrink-0 disabled:opacity-50"
+                    />
+                    <span>{t('checkout.makeDefaultToggle')}</span>
+                  </label>
+                </div>
+              </div>
+            )}
           </section>
 
           {/* Payment Method */}

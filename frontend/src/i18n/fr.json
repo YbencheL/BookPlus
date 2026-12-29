@@ -47,7 +47,12 @@
     "PAPERBACK": "Broché",
     "HARDCOVER": "Relié",
     "POCKET": "Poche",
-    "bookPhoto": "Photo du livre"
+    "bookPhoto": "Photo du livre",
+    "short": {
+      "PAPERBACK": "PB",
+      "HARDCOVER": "HC",
+      "POCKET": "Pocket"
+    }
   },
   "sort": {
     "newest": "Nouveautés",
@@ -69,11 +74,20 @@
     "newArrivals": "Nouveautés",
     "inStockNow": "En stock",
     "lowPrices": "Petits prix",
-    "trackOrder": "Suivre ma commande"
+    "trackOrder": "Suivre ma commande",
+    "seeAllCategory": "Voir tout {{category}}",
+    "byLanguage": "Par langue",
+    "byFormat": "Par format",
+    "quickLinks": "Accès rapides",
+    "browseAll": "Tout parcourir",
+    "newInCategory": "Nouveautés en {{category}}"
   },
   "header": {
     "searchLabel": "Titre, auteur ou ISBN",
-    "searchPlaceholder": "Titre, auteur, ISBN parmi 3 millions de références",
+    "searchPlaceholder": "Rechercher un livre, auteur ou ISBN",
+    "autocompleteLoading": "Recherche dans le catalogue...",
+    "autocompleteNoResults": "Aucun livre trouvé pour cette recherche.",
+    "autocompleteSeeAll": "Voir tous les résultats pour « {{query}} »",
     "searchPlaceholderMobile": "Rechercher titre, auteur ou ISBN",
     "searchSubmit": "Trouver",
     "searchButtonAria": "Rechercher des livres",
@@ -98,21 +112,29 @@
     "adminPanel": "Administration"
   },
   "footer": {
-    "description": "1ère librairie en ligne au Maroc — Casablanca & Rabat. Plus de 3 millions de livres livrés partout au Maroc.",
+    "description": "Votre librairie en ligne au Maroc pour la littérature, les classiques, la science-fiction, la jeunesse et les auteurs marocains.",
     "bookstoresHeading": "Nos librairies",
     "casablancaAddress": "Casablanca : 6 rue Abderrahmane Kawakib, Gauthier",
     "rabatAddress": "Rabat : 3 avenue Atlas, Agdal",
-    "infoHeading": "Informations",
+    "infoHeading": "Navigation",
     "infoAriaLabel": "Liens du pied de page",
+    "aboutLink": "À propos",
+    "bookshopsLink": "Librairies",
+    "shippingLink": "Livraison",
+    "returnsLink": "Retours",
     "faqLink": "FAQ & Livraison",
-    "contactLink": "Nous contacter",
+    "contactLink": "Contact",
+    "trackOrderLink": "Suivre ma commande",
+    "legalHeading": "Légal",
+    "termsLink": "Conditions d'utilisation",
     "privacyLink": "Politique de confidentialité",
     "catalogLink": "Parcourir le catalogue",
     "customerCareHeading": "Service client",
     "email": "contact@livremoi.ma",
     "hours": "Lun–Sam 09h30–19h30",
     "whatsappSupport": "Support WhatsApp",
-    "copyright": "© 2026 LivreMoi.ma — Tous droits réservés.",
+    "copyright": "© 2026 LivreMoiPlus Maroc. Tous droits réservés.",
+    "citiesFooter": "Casablanca  •  Rabat  •  Marrakech",
     "paymentsAccepted": "Paiement à la livraison et cartes bancaires marocaines acceptés"
   },
   "home": {
@@ -149,6 +171,8 @@
       "slideLabel": "Diapositive {{number}} : {{title}}",
       "prevSlide": "Diapositive précédente",
       "nextSlide": "Diapositive suivante",
+      "playCarousel": "Lancer le diaporama",
+      "pauseCarousel": "Mettre le diaporama en pause",
       "slides": {
         "slide1": {
           "badge": "Voir les livres en vrai — Nouveau sur LivreMoi.ma",
@@ -181,6 +205,12 @@
     "recent": {
       "title": "Ajouts récents — Photos réelles"
     },
+    "rows": {
+      "scifiClassics": "Science-fiction & Classiques",
+      "frenchSelection": "Sélection française",
+      "arabicMoroccan": "Lectures arabes & marocaines",
+      "under100Mad": "À moins de 100 MAD"
+    },
     "trust": {
       "ariaLabel": "Atouts de livraison et de paiement",
       "deliveryTitle": "Livraison partout au Maroc",
@@ -194,7 +224,21 @@
   "bookCard": {
     "viewAria": "Voir {{title}}",
     "coverAlt": "Couverture de {{title}}",
-    "viewDetails": "Voir la fiche"
+    "viewDetails": "Voir la fiche",
+    "quickAdd": "Ajouter",
+    "saveWishlist": "Ajouter aux favoris",
+    "savedWishlist": "Enregistré dans les favoris",
+    "viewAuthor": "Voir les livres de {{author}}"
+  },
+  "toast": {
+    "addedToCart": "Ajouté à votre panier.",
+    "viewBasket": "Voir le panier",
+    "savedToWishlist": "Enregistré dans vos favoris.",
+    "removedFromWishlist": "Retiré de vos favoris.",
+    "signInRequired": "Veuillez vous connecter pour continuer."
+  },
+  "whatsapp": {
+    "supportLabel": "Support WhatsApp"
   },
   "catalog": {
     "headingAll": "Tous les livres",
@@ -222,6 +266,11 @@
     "priceRangeError": "Le prix minimum ne peut pas dépasser le prix maximum.",
     "applyPrice": "Appliquer le prix",
     "categoryHeading": "Catégorie",
+    "authorHeading": "Auteur",
+    "authorSearchPlaceholder": "Rechercher un auteur...",
+    "chipAuthor": "Auteur : {{author}}",
+    "allAuthors": "Tous les auteurs",
+    "noAuthorsFound": "Aucun auteur trouvé.",
     "activeFiltersAria": "Filtres actifs",
     "removeFilterAria": "Retirer le filtre {{label}}",
     "chipQuery": "Recherche : {{query}}",
@@ -234,7 +283,11 @@
     "emptyTitle": "Aucun livre ne correspond à votre recherche",
     "emptyDesc": "Essayez de retirer certains filtres de langue, format ou prix, ou recherchez un autre titre, auteur ou ISBN.",
     "paginationAria": "Pagination",
-    "pageOf": "Page {{current}} sur {{total}}"
+    "pageOf": "Page {{current}} sur {{total}}",
+    "loadMore": "Charger plus de livres",
+    "loadingMore": "Chargement des livres...",
+    "endOfCatalog": "Vous avez atteint la fin du catalogue.",
+    "showingOfTotal": "Affichage de {{shown}} sur {{total}}"
   },
   "bookDetail": {
     "breadcrumbAria": "Fil d'Ariane",
@@ -268,7 +321,14 @@
     "pagesValue": "{{count}} pages",
     "weightValue": "{{weight}} g",
     "synopsisHeading": "Résumé",
-    "synopsisEmpty": "Aucun résumé n'est encore disponible pour cette édition."
+    "synopsisEmpty": "Aucun résumé n'est encore disponible pour cette édition.",
+    "synopsisFallbackIntro": "{{title}} de {{author}} est une édition {{format}} publiée en {{language}}{{publisherPart}}{{yearPart}}{{pagesPart}}.",
+    "synopsisFallbackPublisher": " chez {{publisher}}",
+    "synopsisFallbackYear": " en {{year}}",
+    "synopsisFallbackPages": " ({{count}} pages)",
+    "synopsisFallbackDetails": "Disponible en livraison partout au Maroc avec paiement à la livraison (COD) ou par carte bancaire marocaine. Consultez les photos et caractéristiques ci-dessus avant de commander.",
+    "moreFromAuthor": "Plus de {{author}}",
+    "seeAllByAuthor": "Tout voir de {{author}}"
   },
   "gallery": {
     "ariaLabel": "Galerie photos du livre",
@@ -355,6 +415,12 @@
     "benefit1": "Enregistrez votre langue préférée et votre ville de livraison au Maroc.",
     "benefit2": "Paiement à la livraison accéléré dès l'ouverture des commandes.",
     "benefit3": "Retrouvez votre historique de commandes et vos favoris au même endroit.",
+    "invalidEmail": "Veuillez saisir une adresse e-mail valide (ex. nom@exemple.com).",
+    "orDivider": "ou",
+    "googleSignIn": "Continuer avec Google",
+    "googleLoading": "Connexion avec Google...",
+    "googleError": "Échec de la connexion avec Google. Veuillez réessayer.",
+    "googleNotConfigured": "La connexion avec Google n'est pas encore configurée.",
     "errors": {
       "fullNameRequired": "Veuillez saisir votre nom complet.",
       "fullNameMax": "Le nom complet ne doit pas dépasser 150 caractères.",
@@ -521,7 +587,19 @@
     "cmiDescription": "Confirmation simulée de paiement par carte bancaire marocaine pour cette démonstration.",
     "summaryHeading": "Récapitulatif de la commande",
     "shippingFee": "Frais de livraison",
-    "total": "Total"
+    "total": "Total",
+    "region": "Région",
+    "selectRegion": "Choisissez votre région",
+    "zipCode": "Code postal",
+    "zipCodePlaceholder": "20000",
+    "addressLabelField": "Libellé de l'adresse",
+    "addressLabelPlaceholder": "Domicile, Bureau, etc.",
+    "recipientName": "Nom du destinataire",
+    "recipientPhone": "Téléphone du destinataire",
+    "saveAddressToggle": "Enregistrer cette adresse dans mon compte",
+    "makeDefaultToggle": "Définir comme adresse par défaut",
+    "useNewAddress": "Ajouter une nouvelle adresse",
+    "useSavedList": "Choisir une adresse enregistrée"
   },
   "orders": {
     "heading": "Suivi de commande",
@@ -629,7 +707,13 @@
     "wishlistAddedToCart": "Livre ajouté à votre panier.",
     "addressRequiredError": "Veuillez renseigner tous les champs obligatoires de l'adresse.",
     "addressCreated": "Adresse de livraison enregistrée.",
-    "addressDeleted": "Adresse de livraison supprimée."
+    "addressDeleted": "Adresse de livraison supprimée.",
+    "exportCsv": "Exporter CSV",
+    "exportJson": "Exporter JSON",
+    "exportPdf": "Exporter PDF",
+    "exporting": "Exportation...",
+    "exportError": "Impossible d'exporter vos favoris. Veuillez réessayer.",
+    "exportSuccess": "Vos favoris ont été exportés avec succès."
   },
   "admin": {
     "title": "Tableau de bord administrateur",

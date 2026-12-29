@@ -4,7 +4,14 @@ import CartView from '../components/CartView.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useCart } from '../context/CartContext.jsx';
 import { useI18n } from '../context/I18nContext.jsx';
-import { getAddresses, getShippingCities, placeOrder } from '../lib/api.js';
+import { useToast } from '../context/ToastContext.jsx';
+import {
+  createAddress,
+  getAddresses,
+  getShippingCities,
+  placeOrder,
+} from '../lib/api.js';
+import { MOROCCO_REGIONS } from '../lib/format.js';
 
 function findCityEntry(cities, cityName) {
   if (!Array.isArray(cities) || cities.length === 0) return null;
@@ -29,18 +36,34 @@ export default function CartPage() {
     clearLocalCart,
   } = useCart();
   const { t } = useI18n();
+  const { showToast } = useToast();
 
   const [cities, setCities] = useState([]);
   const [addresses, setAddresses] = useState([]);
   const [selectedAddressId, setSelectedAddressId] = useState('');
   const [shippingCity, setShippingCity] = useState('');
+  const [shippingRegion, setShippingRegion] = useState('');
+  const [shippingZipCode, setShippingZipCode] = useState('');
   const [shippingAddress, setShippingAddress] = useState('');
+  const [addressLabel, setAddressLabel] = useState('Home');
+  const [recipientName, setRecipientName] = useState(() => user?.fullName || '');
+  const [recipientPhone, setRecipientPhone] = useState(() => user?.phone || '');
+  const [saveAddress, setSaveAddress] = useState(true);
+  const [makeDefaultAddress, setMakeDefaultAddress] = useState(true);
+  const [showNewAddressForm, setShowNewAddressForm] = useState(true);
   const [paymentMethod, setPaymentMethod] = useState('COD');
   const [updatingItemId, setUpdatingItemId] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
   const hasEditedShippingRef = useRef(false);
+
+  useEffect(() => {
+    if (user) {
+      setRecipientName((prev) => prev || user.fullName || '');
+      setRecipientPhone((prev) => prev || user.phone || '');
+    }
+  }, [user]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -66,6 +89,9 @@ export default function CartPage() {
     if (!isAuthenticated || !token) {
       setAddresses([]);
       setSelectedAddressId('');
+      setShowNewAddressForm(true);
+      setSaveAddress(true);
+      setMakeDefaultAddress(true);
       return undefined;
     }
 
@@ -74,16 +100,34 @@ export default function CartPage() {
       .then((list) => {
         const safeList = Array.isArray(list) ? list : [];
         setAddresses(safeList);
+        if (safeList.length === 0) {
+          setSelectedAddressId('');
+          if (!hasEditedShippingRef.current) {
+            setShowNewAddressForm(true);
+            setSaveAddress(true);
+            setMakeDefaultAddress(true);
+          }
+          return;
+        }
+
         const preferred = safeList.find((addr) => addr.isDefault) || safeList[0] || null;
         if (preferred && !hasEditedShippingRef.current) {
           setSelectedAddressId(String(preferred.id));
           if (preferred.city) setShippingCity(preferred.city);
+          setShippingRegion(preferred.region || '');
+          setShippingZipCode(preferred.zipCode || '');
           if (preferred.addressLine) setShippingAddress(preferred.addressLine);
+          setShowNewAddressForm(false);
+          setSaveAddress(false);
+          setMakeDefaultAddress(false);
         }
       })
       .catch(() => {
         if (!controller.signal.aborted) {
           setAddresses([]);
+          setShowNewAddressForm(true);
+          setSaveAddress(true);
+          setMakeDefaultAddress(true);
         }
       });
 
@@ -106,10 +150,56 @@ export default function CartPage() {
     const matched = addresses.find((addr) => String(addr.id) === idStr);
     if (matched) {
       if (matched.city) setShippingCity(matched.city);
+      setShippingRegion(matched.region || '');
+      setShippingZipCode(matched.zipCode || '');
       if (matched.addressLine) setShippingAddress(matched.addressLine);
+      setShowNewAddressForm(false);
       setFieldErrors({});
       setError('');
     }
+  }
+
+  function handleToggleNewAddressForm(next) {
+    hasEditedShippingRef.current = true;
+    const shouldOpen = typeof next === 'boolean' ? next : !showNewAddressForm;
+    setShowNewAddressForm(shouldOpen);
+    setFieldErrors({});
+    setError('');
+
+    if (shouldOpen) {
+      setSelectedAddressId('');
+      setShippingRegion('');
+      setShippingZipCode('');
+      setShippingAddress('');
+      if (addresses.length === 0) {
+        setSaveAddress(true);
+        setMakeDefaultAddress(true);
+      }
+    } else if (addresses.length > 0) {
+      const preferred =
+        addresses.find((addr) => String(addr.id) === selectedAddressId) ||
+        addresses.find((addr) => addr.isDefault) ||
+        addresses[0];
+      if (preferred) {
+        setSelectedAddressId(String(preferred.id));
+        if (preferred.city) setShippingCity(preferred.city);
+        setShippingRegion(preferred.region || '');
+        setShippingZipCode(preferred.zipCode || '');
+        if (preferred.addressLine) setShippingAddress(preferred.addressLine);
+      }
+    }
+  }
+
+  function handleRegionChange(nextRegion) {
+    hasEditedShippingRef.current = true;
+    setShippingRegion(nextRegion);
+    if (error) setError('');
+  }
+
+  function handleZipCodeChange(nextZip) {
+    hasEditedShippingRef.current = true;
+    setShippingZipCode(nextZip);
+    if (error) setError('');
   }
 
   function handleCityChange(nextCity) {
@@ -191,10 +281,38 @@ export default function CartPage() {
 
     setSubmitting(true);
     try {
+      const combinedShippingAddress = [
+        shippingAddress.trim(),
+        shippingZipCode.trim(),
+        shippingRegion.trim(),
+      ]
+        .filter(Boolean)
+        .join(', ');
+
+      if (showNewAddressForm && saveAddress) {
+        try {
+          await createAddress(token, {
+            label: addressLabel.trim() || 'Home',
+            recipientName: recipientName.trim() || user?.fullName || '',
+            phone: recipientPhone.trim() || user?.phone || '',
+            city: shippingCity.trim(),
+            region: shippingRegion.trim() || null,
+            zipCode: shippingZipCode.trim() || null,
+            addressLine: shippingAddress.trim(),
+            isDefault: Boolean(makeDefaultAddress),
+          });
+        } catch (addrErr) {
+          showToast({
+            message: addrErr.message || t('common.somethingWentWrong'),
+            variant: 'error',
+          });
+        }
+      }
+
       const order = await placeOrder(token, {
         paymentMethod,
         shippingCity: shippingCity.trim(),
-        shippingAddress: shippingAddress.trim(),
+        shippingAddress: combinedShippingAddress,
       });
       clearLocalCart();
       refreshCart().catch(() => {});
@@ -220,13 +338,30 @@ export default function CartPage() {
       onUpdateQty={handleUpdateQty}
       onRemoveItem={handleRemoveItem}
       cities={cities}
+      regions={MOROCCO_REGIONS}
       addresses={addresses}
       selectedAddressId={selectedAddressId}
       onSelectAddress={handleSelectAddress}
       shippingCity={shippingCity}
       onCityChange={handleCityChange}
+      shippingRegion={shippingRegion}
+      onRegionChange={handleRegionChange}
+      shippingZipCode={shippingZipCode}
+      onZipCodeChange={handleZipCodeChange}
       shippingAddress={shippingAddress}
       onAddressChange={handleAddressChange}
+      addressLabel={addressLabel}
+      onAddressLabelChange={setAddressLabel}
+      recipientName={recipientName}
+      onRecipientNameChange={setRecipientName}
+      recipientPhone={recipientPhone}
+      onRecipientPhoneChange={setRecipientPhone}
+      saveAddress={saveAddress}
+      onSaveAddressChange={setSaveAddress}
+      makeDefaultAddress={makeDefaultAddress}
+      onMakeDefaultChange={setMakeDefaultAddress}
+      showNewAddressForm={showNewAddressForm}
+      onToggleNewAddressForm={handleToggleNewAddressForm}
       paymentMethod={paymentMethod}
       onPaymentChange={setPaymentMethod}
       shippingFee={shippingFee}

@@ -8,6 +8,8 @@ public record UserAddressDto(
         String recipientName,
         String phone,
         String city,
+        String region,
+        String zipCode,
         String addressLine,
         boolean isDefault,
         Instant createdAt

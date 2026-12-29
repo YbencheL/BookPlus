@@ -35,8 +35,16 @@ public class User {
     @Column(nullable = false, length = 255)
     private String email;
 
-    @Column(name = "password_hash", nullable = false, length = 255)
+    @Column(name = "password_hash", length = 255)
     private String passwordHash;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    @Builder.Default
+    private AuthProvider provider = AuthProvider.LOCAL;
+
+    @Column(name = "google_sub", length = 255)
+    private String googleSub;
 
     @Column(length = 30)
     private String phone;
@@ -70,6 +78,9 @@ public class User {
         }
         if (role == null) {
             role = UserRole.USER;
+        }
+        if (provider == null) {
+            provider = AuthProvider.LOCAL;
         }
     }
 }

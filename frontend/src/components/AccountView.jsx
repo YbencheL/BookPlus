@@ -2,6 +2,8 @@ import { Link } from 'react-router-dom';
 import {
   AlertCircle,
   CheckCircle2,
+  Download,
+  FileText,
   Heart,
   Loader2,
   LogOut,
@@ -105,6 +107,9 @@ export default function AccountView({
   wishlistError = null,
   onRemoveWishlist,
   onAddWishlistToCart,
+  onExportFavorites,
+  exportingFormat = null,
+  exportError = null,
   addresses = [],
   addressesLoading = false,
   addressesError = null,
@@ -455,10 +460,45 @@ export default function AccountView({
               aria-labelledby="account-wishlist-heading"
               className="flex flex-col gap-gutter-md"
             >
-              <h2 id="account-wishlist-heading" className="text-title-lg text-on-surface text-start">
-                {t('account.wishlistHeading')}
-              </h2>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 id="account-wishlist-heading" className="text-title-lg text-on-surface text-start">
+                  {t('account.wishlistHeading')}
+                </h2>
 
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onExportFavorites?.('csv')}
+                    disabled={safeWishlist.length === 0 || Boolean(exportingFormat)}
+                    aria-busy={exportingFormat === 'csv'}
+                    className="px-3.5 py-2 rounded bg-on-surface hover:bg-on-surface/90 disabled:opacity-50 disabled:cursor-not-allowed text-surface text-label-md inline-flex items-center gap-1.5 transition-colors duration-120 whitespace-nowrap"
+                  >
+                    {exportingFormat === 'csv' ? (
+                      <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+                    ) : (
+                      <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    )}
+                    <span>{t('account.exportCsv')}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => onExportFavorites?.('pdf')}
+                    disabled={safeWishlist.length === 0 || Boolean(exportingFormat)}
+                    aria-busy={exportingFormat === 'pdf'}
+                    className="px-3.5 py-2 rounded bg-surface border border-primary hover:bg-primary-container disabled:opacity-50 disabled:cursor-not-allowed text-primary text-label-md inline-flex items-center gap-1.5 transition-colors duration-120 whitespace-nowrap"
+                  >
+                    {exportingFormat === 'pdf' ? (
+                      <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+                    ) : (
+                      <FileText className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    )}
+                    <span>{t('account.exportPdf')}</span>
+                  </button>
+                </div>
+              </div>
+
+              {exportError && <InlineError message={exportError} t={t} />}
               {wishlistError && <InlineError message={wishlistError} t={t} />}
 
               {wishlistLoading ? (

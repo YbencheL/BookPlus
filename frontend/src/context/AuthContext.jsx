@@ -7,7 +7,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { getCurrentUser, loginUser, registerUser } from '../lib/api.js';
+import { getCurrentUser, googleLogin, loginUser, registerUser } from '../lib/api.js';
 
 const TOKEN_STORAGE_KEY = 'livremoiplus_token';
 const AuthContext = createContext(null);
@@ -125,6 +125,22 @@ export function AuthProvider({ children }) {
     [invalidateHydration],
   );
 
+  const loginWithGoogle = useCallback(
+    async (idToken) => {
+      const callVersion = sessionVersionRef.current;
+      const data = await googleLogin(idToken);
+      if (data?.token && callVersion === sessionVersionRef.current) {
+        invalidateHydration();
+        writeStoredToken(data.token);
+        setToken(data.token);
+        setUser(data.user ?? null);
+        setLoading(false);
+      }
+      return data;
+    },
+    [invalidateHydration],
+  );
+
   const logout = useCallback(() => {
     invalidateHydration();
     removeStoredToken();
@@ -145,10 +161,11 @@ export function AuthProvider({ children }) {
       loading,
       login,
       register,
+      loginWithGoogle,
       logout,
       updateUser,
     }),
-    [user, token, loading, login, register, logout, updateUser],
+    [user, token, loading, login, register, loginWithGoogle, logout, updateUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

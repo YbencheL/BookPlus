@@ -55,8 +55,28 @@ async function request(path, { method = 'GET', body, token, signal } = {}) {
   return payload;
 }
 
+function parseContentDispositionFilename(header, fallback) {
+  if (!header) return fallback;
+  const utf8Match = header.match(/filename\*\s*=\s*UTF-8''([^;]+)/i);
+  if (utf8Match && utf8Match[1]) {
+    try {
+      const decoded = decodeURIComponent(utf8Match[1].trim().replace(/^["']|["']$/g, ''));
+      if (decoded) return decoded.replace(/[/\\]/g, '_');
+    } catch {
+      // Fall through to standard filename match.
+    }
+  }
+  const asciiMatch = header.match(/filename\s*=\s*(?:"([^"]+)"|([^;]+))/i);
+  const raw = (asciiMatch?.[1] || asciiMatch?.[2] || '').trim();
+  if (raw) {
+    return raw.replace(/[/\\]/g, '_');
+  }
+  return fallback;
+}
+
 export function buildBookQueryParams({
   q,
+  author,
   languages,
   formats,
   categoryId,
@@ -66,11 +86,12 @@ export function buildBookQueryParams({
   inStockOnly,
   sort = 'newest',
   page = 0,
-  size = 20,
+  size = 30,
 } = {}) {
   const params = new URLSearchParams();
 
   if (q && q.trim()) params.set('q', q.trim());
+  if (author && author.trim()) params.set('author', author.trim());
 
   if (Array.isArray(languages)) {
     languages.filter(Boolean).forEach((lang) => params.append('languages', lang));
@@ -110,6 +131,16 @@ export function getCategories({ signal } = {}) {
   return request('/categories', { signal });
 }
 
+export function getAuthors({ q, limit = 30, signal } = {}) {
+  const params = new URLSearchParams();
+  if (q && q.trim()) params.set('q', q.trim());
+  if (limit !== undefined && limit !== null) {
+    params.set('limit', String(limit));
+  }
+  const queryString = params.toString();
+  return request(queryString ? `/authors?${queryString}` : '/authors', { signal });
+}
+
 export function searchBooks(filters = {}, { signal } = {}) {
   const params = buildBookQueryParams(filters);
   return request(`/books?${params.toString()}`, { signal });
@@ -129,6 +160,10 @@ export function registerUser(payload, { signal } = {}) {
 
 export function loginUser(payload, { signal } = {}) {
   return request('/auth/login', { method: 'POST', body: payload, signal });
+}
+
+export function googleLogin(idToken, { signal } = {}) {
+  return request('/auth/google', { method: 'POST', body: { idToken }, signal });
 }
 
 export function getCurrentUser(token, { signal } = {}) {
@@ -222,6 +257,59 @@ export function deleteAddress(token, id, { signal } = {}) {
     token,
     signal,
   });
+}
+
+export async function exportFavorites(token, format = 'csv', { signal } = {}) {
+  const normalizedFormat = String(format || 'csv').toLowerCase() === 'pdf' ? 'pdf' : 'csv';
+  const headers = {
+    Accept:
+      normalizedFormat === 'pdf'
+        ? 'application/pdf, application/json;q=0.9, */*;q=0.8'
+        : 'text/csv, application/json;q=0.9, */*;q=0.8',
+  };
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  let response;
+  try {
+    response = await fetch(
+      `${API_BASE}/account/favorites/export?format=${encodeURIComponent(normalizedFormat)}`,
+      {
+        method: 'GET',
+        headers,
+        signal,
+      },
+    );
+  } catch (err) {
+    if (err.name === 'AbortError') {
+      throw err;
+    }
+    throw new ApiError('Unable to reach the LivreMoi.ma server. Please try again in a moment.');
+  }
+
+  if (!response.ok) {
+    const contentType = response.headers.get('content-type') || '';
+    const isJson = contentType.includes('application/json');
+    const payload = isJson ? await response.json().catch(() => null) : null;
+    throw new ApiError(
+      payload?.message || payload?.error || `Request failed (${response.status})`,
+      {
+        status: payload?.status ?? response.status,
+        error: payload?.error ?? response.statusText,
+        fieldErrors: payload?.fieldErrors ?? null,
+        timestamp: payload?.timestamp ?? null,
+      },
+    );
+  }
+
+  const fallbackFilename = `livremoiplus-favorites.${normalizedFormat}`;
+  const filename = parseContentDispositionFilename(
+    response.headers.get('content-disposition'),
+    fallbackFilename,
+  );
+  const blob = await response.blob();
+  return { blob, filename };
 }
 
 export function importBookByIsbn(token, isbn, payload, { signal } = {}) {

@@ -59,6 +59,8 @@ public class AccountService {
                 .recipientName(request.recipientName().trim())
                 .phone(request.phone().trim())
                 .city(request.city().trim())
+                .region(normalizeBlank(request.region()))
+                .zipCode(normalizeBlank(request.zipCode()))
                 .addressLine(request.addressLine().trim())
                 .isDefault(makeDefault)
                 .build());
@@ -101,6 +103,8 @@ public class AccountService {
                 address.getRecipientName(),
                 address.getPhone(),
                 address.getCity(),
+                address.getRegion(),
+                address.getZipCode(),
                 address.getAddressLine(),
                 Boolean.TRUE.equals(address.getIsDefault()),
                 address.getCreatedAt()

@@ -1,9 +1,13 @@
 package com.livremoiplus.service;
 
+import com.livremoiplus.client.GoogleTokenVerifier;
+import com.livremoiplus.client.GoogleTokenVerifier.GoogleUserInfo;
 import com.livremoiplus.dto.AuthResponse;
+import com.livremoiplus.dto.GoogleLoginRequest;
 import com.livremoiplus.dto.LoginRequest;
 import com.livremoiplus.dto.RegisterRequest;
 import com.livremoiplus.dto.UserProfileDto;
+import com.livremoiplus.entity.AuthProvider;
 import com.livremoiplus.entity.BookLanguage;
 import com.livremoiplus.entity.User;
 import com.livremoiplus.entity.UserRole;
@@ -30,6 +34,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
+    private final GoogleTokenVerifier googleTokenVerifier;
 
     @Transactional
     public AuthResponse register(RegisterRequest request) {
@@ -65,6 +70,48 @@ public class AuthService {
         User user = userRepository.findByEmailIgnoreCase(email)
                 .orElseThrow(() -> new BadCredentialsException("Invalid email or password"));
         return buildAuthResponse(user);
+    }
+
+    @Transactional
+    public AuthResponse loginWithGoogle(GoogleLoginRequest request) {
+        GoogleUserInfo googleUser = googleTokenVerifier.verify(request.idToken());
+        String email = normalizeEmail(googleUser.email());
+
+        User user = userRepository.findByGoogleSub(googleUser.sub()).orElse(null);
+        if (user != null) {
+            if (isBlank(user.getAvatarUrl()) && !isBlank(googleUser.picture())) {
+                user.setAvatarUrl(googleUser.picture());
+                user = userRepository.save(user);
+            }
+            return buildAuthResponse(user);
+        }
+
+        User existingByEmail = userRepository.findByEmailIgnoreCase(email).orElse(null);
+        if (existingByEmail != null) {
+            existingByEmail.setGoogleSub(googleUser.sub());
+            if (isBlank(existingByEmail.getAvatarUrl()) && !isBlank(googleUser.picture())) {
+                existingByEmail.setAvatarUrl(googleUser.picture());
+            }
+            User saved = userRepository.save(existingByEmail);
+            return buildAuthResponse(saved);
+        }
+
+        String displayName = !isBlank(googleUser.name()) ? googleUser.name().trim() : emailLocalPart(email);
+        if (displayName.length() > 150) {
+            displayName = displayName.substring(0, 150);
+        }
+
+        User created = userRepository.save(User.builder()
+                .fullName(displayName)
+                .email(email)
+                .passwordHash(null)
+                .provider(AuthProvider.GOOGLE)
+                .googleSub(googleUser.sub())
+                .avatarUrl(normalizeBlank(googleUser.picture()))
+                .preferredLanguage(BookLanguage.FR)
+                .role(UserRole.USER)
+                .build());
+        return buildAuthResponse(created);
     }
 
     @Transactional(readOnly = true)
@@ -104,5 +151,14 @@ public class AuthService {
         }
         String trimmed = value.trim();
         return trimmed.isEmpty() ? null : trimmed;
+    }
+
+    private static boolean isBlank(String value) {
+        return value == null || value.isBlank();
+    }
+
+    private static String emailLocalPart(String email) {
+        int atIndex = email.indexOf('@');
+        return atIndex > 0 ? email.substring(0, atIndex) : email;
     }
 }

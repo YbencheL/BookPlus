@@ -8,6 +8,7 @@ import {
   ShoppingBag,
   XCircle,
 } from 'lucide-react';
+import BookCover from '../components/BookCover.jsx';
 import DeliveryEstimator from '../components/DeliveryEstimator.jsx';
 import { EmptyState, ErrorBanner } from '../components/ErrorBanner.jsx';
 import IrlGallery from '../components/IrlGallery.jsx';
@@ -20,13 +21,16 @@ import {
   getBookByIsbn,
   getWishlist,
   removeFromWishlist,
+  searchBooks,
 } from '../lib/api.js';
 import {
+  formatCompactBadge,
   formatFormatLabel,
   formatIsbn10,
   formatIsbn13,
   formatLanguageLabel,
   formatMad,
+  getBookPath,
   joinAuthors,
 } from '../lib/format.js';
 
@@ -49,6 +53,7 @@ export default function BookDetailPage() {
   const [wishlisted, setWishlisted] = useState(false);
   const [wishlistBusy, setWishlistBusy] = useState(false);
   const [actionError, setActionError] = useState(null);
+  const [relatedBooks, setRelatedBooks] = useState([]);
   const addedTimerRef = useRef(null);
 
   useEffect(() => {
@@ -90,6 +95,27 @@ export default function BookDetailPage() {
     loadBook(controller.signal);
     return () => controller.abort();
   }, [loadBook]);
+
+  useEffect(() => {
+    const primaryAuthor = book?.authors?.[0]?.name;
+    if (!book?.id || !primaryAuthor) {
+      setRelatedBooks([]);
+      return;
+    }
+    const controller = new AbortController();
+    searchBooks({ author: primaryAuthor, size: 5 }, { signal: controller.signal })
+      .then((res) => {
+        if (controller.signal.aborted) return;
+        const list = Array.isArray(res?.content) ? res.content : [];
+        setRelatedBooks(list.filter((item) => item.id !== book.id).slice(0, 4));
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setRelatedBooks([]);
+        }
+      });
+    return () => controller.abort();
+  }, [book?.id, book?.authors]);
 
   useEffect(() => {
     if (!isAuthenticated || !token || !book?.id) {
@@ -304,8 +330,8 @@ export default function BookDetailPage() {
         aria-label={t('bookDetail.overviewAria')}
         className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start"
       >
-        {/* Left: IRL Photo Gallery */}
-        <div className="lg:col-span-7">
+        {/* Left: Sticky IRL Photo Gallery + More From This Author */}
+        <div className="lg:col-span-7 flex flex-col gap-gutter-lg lg:sticky lg:top-28">
           <IrlGallery
             images={book.images}
             coverImageUrl={book.coverImageUrl}
@@ -313,6 +339,72 @@ export default function BookDetailPage() {
             author={authorLabel}
             language={book.language}
           />
+
+          {firstAuthor && relatedBooks.length > 0 && (
+            <section
+              aria-labelledby="more-from-author-heading"
+              className="bg-surface-container rounded-lg p-5 flex flex-col gap-gutter-md"
+            >
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <h2
+                  id="more-from-author-heading"
+                  className="text-title-md text-on-surface"
+                >
+                  {t('bookDetail.moreFromAuthor', { author: firstAuthor })}
+                </h2>
+                <Link
+                  to={`/catalog?author=${encodeURIComponent(firstAuthor)}`}
+                  className="inline-flex items-center gap-1 text-label-md text-primary hover:underline"
+                >
+                  <span>{t('bookDetail.seeAllByAuthor', { author: firstAuthor })}</span>
+                  <ChevronRight className="w-4 h-4 rtl:rotate-180" aria-hidden="true" />
+                </Link>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                {relatedBooks.map((item) => (
+                  <Link
+                    key={item.id}
+                    to={getBookPath(item)}
+                    className="group bg-surface rounded-md p-2.5 flex flex-col gap-2 border border-outline-variant/60 hover:border-primary/40 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-150"
+                  >
+                    <div className="relative aspect-[3/4] rounded bg-surface-container overflow-hidden">
+                      <BookCover
+                        src={item.coverImageUrl}
+                        alt={item.title}
+                        title={item.title}
+                        language={item.language}
+                        placeholderCompact
+                        className="w-full h-full object-cover"
+                      />
+                      {item.format && (
+                        <span className="absolute top-1.5 end-1.5 px-1.5 py-0.5 rounded bg-surface/90 text-on-surface text-[10px] font-semibold ring-1 ring-black/10">
+                          {formatCompactBadge(item.format)}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-label-md text-on-surface group-hover:text-primary line-clamp-2 transition-colors duration-120">
+                      {item.title}
+                    </p>
+                    <div className="flex items-center justify-between gap-1 mt-auto">
+                      <span
+                        className="text-label-sm font-semibold text-on-surface tabular-nums"
+                        dir="ltr"
+                      >
+                        {formatMad(item.priceMad)}
+                      </span>
+                      {item.inStock && (
+                        <span
+                          className="w-1.5 h-1.5 rounded-full bg-secondary shrink-0"
+                          aria-label={t('common.inStock')}
+                        />
+                      )}
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
         </div>
 
         {/* Right: Purchase & Specs Panel (NO star ratings or review counts!) */}
@@ -335,7 +427,7 @@ export default function BookDetailPage() {
             <div className="flex flex-wrap items-center gap-gutter-md">
               {firstAuthor ? (
                 <Link
-                  to={`/catalog?q=${encodeURIComponent(firstAuthor)}`}
+                  to={`/catalog?author=${encodeURIComponent(firstAuthor)}`}
                   className="text-body-lg text-primary hover:underline"
                 >
                   {t('common.by')} {authorLabel}
@@ -448,14 +540,14 @@ export default function BookDetailPage() {
             <h2 id="specs-heading" className="text-title-md text-on-surface">
               {t('bookDetail.specsHeading')}
             </h2>
-            <dl className="grid grid-cols-2 sm:grid-cols-3 gap-x-gutter-md gap-y-gutter-md">
+            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-gutter-lg gap-y-gutter-md">
               {specs.map((spec) => (
                 <div key={spec.label} className="flex flex-col gap-0.5 min-w-0">
                   <dt className="text-label-sm text-on-surface-variant">{spec.label}</dt>
                   <dd
                     dir={spec.ltr ? 'ltr' : undefined}
-                    className={`text-body-md text-on-surface break-words ${
-                      spec.tabular ? 'tabular-nums' : ''
+                    className={`text-body-md text-on-surface ${
+                      spec.tabular ? 'tabular-nums break-keep' : 'break-words'
                     } ${spec.ltr ? 'text-start' : ''}`}
                   >
                     {spec.value}
@@ -493,9 +585,28 @@ export default function BookDetailPage() {
               ))}
           </div>
         ) : (
-          <p className="text-body-lg text-on-surface-variant">
-            {t('bookDetail.synopsisEmpty')}
-          </p>
+          <div className="flex flex-col gap-3">
+            <p className="text-body-lg text-on-surface max-w-prose text-pretty">
+              {t('bookDetail.synopsisFallbackIntro', {
+                title: book.title,
+                author: authorLabel,
+                format: formatLabel,
+                language: languageLabel,
+                publisherPart: book.publisher
+                  ? t('bookDetail.synopsisFallbackPublisher', { publisher: book.publisher })
+                  : '',
+                yearPart: book.publicationYear
+                  ? t('bookDetail.synopsisFallbackYear', { year: book.publicationYear })
+                  : '',
+                pagesPart: book.pageCount
+                  ? t('bookDetail.synopsisFallbackPages', { count: book.pageCount })
+                  : '',
+              })}
+            </p>
+            <p className="text-body-lg text-on-surface-variant max-w-prose text-pretty">
+              {t('bookDetail.synopsisFallbackDetails')}
+            </p>
+          </div>
         )}
       </section>
     </div>

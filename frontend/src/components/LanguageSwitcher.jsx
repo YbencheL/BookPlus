@@ -68,29 +68,68 @@ export default function LanguageSwitcher({
   locale = 'en',
   onChange,
   languages = DEFAULT_LANGUAGES,
+  open: controlledOpen,
+  onToggle,
+  onClose,
+  dark = false,
 }) {
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
   const containerRef = useRef(null);
   const triggerRef = useRef(null);
   const optionRefs = useRef([]);
   const listboxId = useId();
 
+  const isControlled = controlledOpen !== undefined;
+  const isOpen = isControlled ? Boolean(controlledOpen) : internalOpen;
+
   const items = Array.isArray(languages) && languages.length > 0 ? languages : DEFAULT_LANGUAGES;
   const activeLanguage = items.find((lang) => lang.code === locale) || items[0];
 
+  function closeMenu() {
+    if (isControlled) {
+      onClose?.();
+    } else {
+      setInternalOpen(false);
+    }
+  }
+
+  function toggleMenu() {
+    if (isControlled) {
+      onToggle?.();
+    } else {
+      setInternalOpen((prev) => !prev);
+    }
+  }
+
+  function openMenu() {
+    if (isControlled) {
+      if (!isOpen) onToggle?.();
+    } else {
+      setInternalOpen(true);
+    }
+  }
+
   useEffect(() => {
-    if (!open) return undefined;
+    if (!isOpen) return undefined;
 
     function handlePointerDown(event) {
       if (containerRef.current && !containerRef.current.contains(event.target)) {
-        setOpen(false);
+        if (isControlled) {
+          onClose?.();
+        } else {
+          setInternalOpen(false);
+        }
       }
     }
 
     function handleKeyDown(event) {
       if (event.key === 'Escape') {
         event.preventDefault();
-        setOpen(false);
+        if (isControlled) {
+          onClose?.();
+        } else {
+          setInternalOpen(false);
+        }
         triggerRef.current?.focus();
       }
     }
@@ -101,20 +140,20 @@ export default function LanguageSwitcher({
       document.removeEventListener('mousedown', handlePointerDown);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [open]);
+  }, [isOpen, isControlled, onClose]);
 
   function handleSelect(code) {
     if (typeof onChange === 'function' && code !== locale) {
       onChange(code);
     }
-    setOpen(false);
+    closeMenu();
     triggerRef.current?.focus();
   }
 
   function handleTriggerKeyDown(event) {
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
-      setOpen(true);
+      openMenu();
       const targetIndex = event.key === 'ArrowDown' ? 0 : items.length - 1;
       requestAnimationFrame(() => {
         optionRefs.current[targetIndex]?.focus();
@@ -145,16 +184,20 @@ export default function LanguageSwitcher({
       <button
         ref={triggerRef}
         type="button"
-        onClick={() => setOpen((prev) => !prev)}
+        onClick={toggleMenu}
         onKeyDown={handleTriggerKeyDown}
         aria-haspopup="listbox"
-        aria-expanded={open}
+        aria-expanded={isOpen}
         aria-controls={listboxId}
         aria-label={`${activeLanguage.nativeLabel} (${activeLanguage.shortLabel})`}
-        className={`inline-flex items-center gap-1.5 bg-surface text-on-surface border rounded-md px-2 py-1.5 text-label-md transition-colors duration-120 focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 ${
-          open
-            ? 'border-outline-variant bg-surface-container'
-            : 'border-transparent hover:border-outline-variant'
+        className={`inline-flex items-center gap-1.5 border rounded-md px-2 py-1.5 text-label-md transition-colors duration-120 focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 ${
+          dark
+            ? isOpen
+              ? 'bg-white/15 text-white border-white/25'
+              : 'bg-transparent text-white border-transparent hover:bg-white/10'
+            : isOpen
+              ? 'bg-surface-container text-on-surface border-outline-variant'
+              : 'bg-surface text-on-surface border-transparent hover:border-outline-variant'
         }`}
       >
         <FlagIcon code={activeLanguage.code} />
@@ -162,19 +205,19 @@ export default function LanguageSwitcher({
           {activeLanguage.shortLabel}
         </span>
         <ChevronDown
-          className={`w-3.5 h-3.5 text-on-surface-variant transition-transform duration-120 ${
-            open ? 'rotate-180' : ''
-          }`}
+          className={`w-3.5 h-3.5 transition-transform duration-120 ${
+            dark ? 'text-white/80' : 'text-on-surface-variant'
+          } ${isOpen ? 'rotate-180' : ''}`}
           aria-hidden="true"
         />
       </button>
 
-      {open && (
+      {isOpen && (
         <ul
           id={listboxId}
           role="listbox"
           aria-label="Language"
-          className="absolute end-0 mt-2 w-56 rounded-lg bg-surface border border-outline-variant shadow-lg py-1.5 z-50"
+          className="absolute end-0 mt-3 w-56 rounded-lg bg-surface border border-outline-variant shadow-lg py-1.5 z-50"
         >
           {items.map((lang, index) => {
             const isSelected = lang.code === activeLanguage.code;

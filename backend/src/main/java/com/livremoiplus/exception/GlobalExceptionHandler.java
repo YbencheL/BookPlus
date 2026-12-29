@@ -61,9 +61,14 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(AuthenticationException.class)
     public ResponseEntity<ApiErrorResponse> handleAuthentication(AuthenticationException ex) {
-        String message = ex instanceof BadCredentialsException
-                ? "Invalid email or password"
-                : "Authentication failed";
+        String message;
+        if (ex instanceof BadCredentialsException) {
+            message = "Invalid email or password";
+        } else if (ex instanceof GoogleAuthException && ex.getMessage() != null && !ex.getMessage().isBlank()) {
+            message = ex.getMessage();
+        } else {
+            message = "Authentication failed";
+        }
         return buildResponse(HttpStatus.UNAUTHORIZED, message);
     }
 

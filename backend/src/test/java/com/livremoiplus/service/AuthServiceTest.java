@@ -7,6 +7,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.livremoiplus.client.GoogleTokenVerifier;
 import com.livremoiplus.dto.AuthResponse;
 import com.livremoiplus.dto.LoginRequest;
 import com.livremoiplus.dto.RegisterRequest;
@@ -43,13 +44,16 @@ class AuthServiceTest {
     @Mock
     private AuthenticationManager authenticationManager;
 
+    @Mock
+    private GoogleTokenVerifier googleTokenVerifier;
+
     private PasswordEncoder passwordEncoder;
     private AuthService authService;
 
     @BeforeEach
     void setUp() {
         passwordEncoder = new BCryptPasswordEncoder();
-        authService = new AuthService(userRepository, passwordEncoder, jwtService, authenticationManager);
+        authService = new AuthService(userRepository, passwordEncoder, jwtService, authenticationManager, googleTokenVerifier);
     }
 
     @Test

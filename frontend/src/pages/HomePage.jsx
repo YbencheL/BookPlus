@@ -1,14 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  BookOpen,
   Camera,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
-  ChevronUp,
   CreditCard,
-  Tag,
   Truck,
 } from 'lucide-react';
 import BookCard from '../components/BookCard.jsx';
@@ -16,7 +12,7 @@ import BookCardSkeleton from '../components/BookCardSkeleton.jsx';
 import BookCover from '../components/BookCover.jsx';
 import { EmptyState, ErrorBanner } from '../components/ErrorBanner.jsx';
 import { useI18n } from '../context/I18nContext.jsx';
-import { getCategories, searchBooks } from '../lib/api.js';
+import { searchBooks } from '../lib/api.js';
 import { formatMad, getBookPath, joinAuthors } from '../lib/format.js';
 
 const HERO_SLIDES = [
@@ -34,16 +30,20 @@ const HERO_SLIDES = [
   },
 ];
 
-const TRENDING_TAGS = [
-  { labelKey: 'home.tags.mahiBinebine', to: '/catalog?q=Mahi%20Binebine' },
-  { labelKey: 'home.tags.latestReleases', to: '/catalog?sort=newest' },
-  { labelKey: 'home.tags.onePiece', to: '/catalog?q=One%20Piece' },
-  { labelKey: 'home.tags.franzKafka', to: '/catalog?q=Kafka' },
-  { labelKey: 'home.tags.frenchClassics', to: '/catalog?languages=FR' },
-  { labelKey: 'home.tags.inStockNow', to: '/catalog?inStockOnly=true' },
+const HERO_DURATION_MS = 6000;
+
+const SIDEBAR_LANGUAGES = [
+  { code: 'FR', labelKey: 'language.fr', to: '/catalog?languages=FR&inStockOnly=true', active: true },
+  { code: 'EN', labelKey: 'language.en', to: '/catalog?languages=EN&inStockOnly=true', active: false },
+  { code: 'AR', labelKey: 'language.ar', to: '/catalog?languages=AR&inStockOnly=true', active: false },
+  { code: 'MA', labelKey: 'language.ma', to: '/catalog?languages=MA&inStockOnly=true', active: false },
 ];
 
-const INITIAL_CATEGORIES_COUNT = 6;
+const HERO_STACK_TRANSFORMS = [
+  'rotate-[-9deg] -translate-x-12 translate-y-3 z-10',
+  'rotate-[1deg] -translate-y-2 z-20',
+  'rotate-[9deg] translate-x-12 translate-y-4 z-10',
+];
 
 export default function HomePage() {
   const { t } = useI18n();
@@ -51,20 +51,16 @@ export default function HomePage() {
   const [books, setBooks] = useState([]);
   const [booksLoading, setBooksLoading] = useState(true);
   const [booksError, setBooksError] = useState(null);
-
-  const [categories, setCategories] = useState([]);
-  const [categoriesLoading, setCategoriesLoading] = useState(true);
-  const [categoriesError, setCategoriesError] = useState(null);
-  const [showAllCategories, setShowAllCategories] = useState(false);
+  const [curatedRows, setCuratedRows] = useState([]);
 
   const [heroIndex, setHeroIndex] = useState(0);
-  const [heroPaused, setHeroPaused] = useState(false);
+  const [heroHovered, setHeroHovered] = useState(false);
 
   const loadBooks = useCallback(async (signal) => {
     setBooksLoading(true);
     setBooksError(null);
     try {
-      const data = await searchBooks({ sort: 'newest', page: 0, size: 8 }, { signal });
+      const data = await searchBooks({ sort: 'newest', page: 0, size: 12 }, { signal });
       setBooks(Array.isArray(data?.content) ? data.content : []);
     } catch (err) {
       if (err.name === 'AbortError') return;
@@ -76,253 +72,240 @@ export default function HomePage() {
     }
   }, []);
 
-  const loadCategories = useCallback(async (signal) => {
-    setCategoriesLoading(true);
-    setCategoriesError(null);
-    try {
-      const data = await getCategories({ signal });
-      setCategories(Array.isArray(data) ? data : []);
-    } catch (err) {
-      if (err.name === 'AbortError') return;
-      setCategoriesError(err.message || '');
-    } finally {
-      if (!signal?.aborted) {
-        setCategoriesLoading(false);
+  const loadCuratedRows = useCallback(async (signal) => {
+    const fetchScifiOrFiction = async () => {
+      const primary = await searchBooks({ categorySlug: 'science-fiction', size: 10 }, { signal });
+      const primaryItems = Array.isArray(primary?.content) ? primary.content : [];
+      if (primaryItems.length >= 6) {
+        return { items: primaryItems, to: '/catalog?categorySlug=science-fiction' };
       }
-    }
+      const fallback = await searchBooks({ categorySlug: 'fiction', size: 10 }, { signal });
+      const fallbackItems = Array.isArray(fallback?.content) ? fallback.content : [];
+      const seen = new Set(primaryItems.map((b) => b.id));
+      const merged = [...primaryItems, ...fallbackItems.filter((b) => !seen.has(b.id))].slice(0, 10);
+      return { items: merged, to: '/catalog?categorySlug=science-fiction' };
+    };
+
+    const settled = await Promise.allSettled([
+      fetchScifiOrFiction(),
+      searchBooks({ languages: ['FR'], size: 8 }, { signal }).then((res) => ({
+        items: Array.isArray(res?.content) ? res.content : [],
+        to: '/catalog?languages=FR',
+      })),
+      searchBooks({ languages: ['AR', 'MA'], size: 8 }, { signal }).then((res) => ({
+        items: Array.isArray(res?.content) ? res.content : [],
+        to: '/catalog?languages=AR&languages=MA',
+      })),
+      searchBooks({ maxPrice: 100, sort: 'price_asc', size: 8 }, { signal }).then((res) => ({
+        items: Array.isArray(res?.content) ? res.content : [],
+        to: '/catalog?maxPrice=100&sort=price_asc',
+      })),
+    ]);
+
+    if (signal?.aborted) return;
+
+    const definitions = [
+      { key: 'scifiClassics', titleKey: 'home.rows.scifiClassics' },
+      { key: 'frenchSelection', titleKey: 'home.rows.frenchSelection' },
+      { key: 'arabicMoroccan', titleKey: 'home.rows.arabicMoroccan' },
+      { key: 'under100Mad', titleKey: 'home.rows.under100Mad' },
+    ];
+
+    const rows = definitions
+      .map((def, idx) => {
+        const result = settled[idx];
+        if (result.status !== 'fulfilled' || !result.value?.items?.length) {
+          return null;
+        }
+        return {
+          ...def,
+          to: result.value.to,
+          books: result.value.items,
+        };
+      })
+      .filter(Boolean);
+
+    setCuratedRows(rows);
   }, []);
 
   useEffect(() => {
     const controller = new AbortController();
     loadBooks(controller.signal);
-    loadCategories(controller.signal);
+    loadCuratedRows(controller.signal);
     return () => controller.abort();
-  }, [loadBooks, loadCategories]);
+  }, [loadBooks, loadCuratedRows]);
 
   useEffect(() => {
-    if (heroPaused) return undefined;
+    if (heroHovered) return undefined;
     const timer = window.setInterval(() => {
       setHeroIndex((prev) => (prev + 1) % HERO_SLIDES.length);
-    }, 6000);
+    }, HERO_DURATION_MS);
     return () => window.clearInterval(timer);
-  }, [heroPaused]);
+  }, [heroHovered]);
 
-  const activeSlide = HERO_SLIDES[heroIndex];
-  const visibleCategories = showAllCategories
-    ? categories
-    : categories.slice(0, INITIAL_CATEGORIES_COUNT);
-  const hasMoreCategories = categories.length > INITIAL_CATEGORIES_COUNT;
-  const recentStrip = books.slice(0, 5);
+  const recentBooks = books.slice(0, 12);
+  const marqueeBooks =
+    recentBooks.length >= 4 ? [...recentBooks, ...recentBooks] : recentBooks;
+  const heroCovers = (() => {
+    const withCover = books.filter((b) => Boolean(b?.coverImageUrl));
+    return (withCover.length >= 3 ? withCover : books).slice(0, 3);
+  })();
 
   return (
     <div className="flex flex-col gap-section">
       {/* Main 2-Column Discovery Layout */}
       <div className="flex items-start gap-gutter-xl">
-        {/* Left Sidebar */}
+        {/* Left Sidebar — EXACT match to user's screenshot (Quick Links + By Language 2x2 pills, NO By Format!) */}
         <aside
           aria-label={t('home.sidebar.ariaLabel')}
-          className="w-56 shrink-0 hidden lg:flex flex-col gap-gutter-lg pt-1"
+          className="w-56 shrink-0 hidden lg:flex flex-col gap-4 pt-1"
         >
-          {/* Currently In Stock */}
-          <div className="flex flex-col gap-gutter-sm">
-            <h2 className="text-label-md text-on-surface uppercase tracking-wider">
-              {t('home.sidebar.currentlyInStock')}
+          {/* Card 1: Quick Links */}
+          <div className="bg-surface-container rounded-lg p-5 flex flex-col gap-3.5">
+            <h2 className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">
+              {t('nav.quickLinks')}
             </h2>
             <nav
-              aria-label={t('home.sidebar.featuredCollectionsAria')}
-              className="flex flex-col gap-2"
+              aria-label={t('nav.quickLinks')}
+              className="flex flex-col gap-3"
             >
               <Link
-                to="/catalog?languages=FR&inStockOnly=true"
-                className="text-body-md text-on-surface-variant hover:text-primary transition-colors duration-120"
+                to="/catalog?sort=newest"
+                className="flex items-center justify-between gap-2 text-body-md font-medium text-on-surface hover:text-primary transition-colors duration-120"
               >
-                {t('home.sidebar.frenchSelection')}
+                <span>{t('nav.newArrivals')}</span>
+                <ChevronRight className="w-4 h-4 text-on-surface-variant rtl:rotate-180" aria-hidden="true" />
               </Link>
               <Link
-                to="/catalog?languages=EN&inStockOnly=true"
-                className="text-body-md text-on-surface-variant hover:text-primary transition-colors duration-120"
+                to="/catalog?inStockOnly=true"
+                className="inline-flex items-center gap-2 text-body-md font-medium text-on-surface hover:text-secondary transition-colors duration-120"
               >
-                {t('home.sidebar.englishSelection')}
+                <span className="w-2 h-2 rounded-full bg-secondary shrink-0" aria-hidden="true" />
+                <span>{t('nav.inStockNow')}</span>
               </Link>
               <Link
-                to="/catalog?languages=MA&inStockOnly=true"
-                className="text-body-md text-on-surface-variant hover:text-primary transition-colors duration-120"
+                to="/catalog?sort=price_asc"
+                className="text-body-md font-medium text-on-surface hover:text-primary transition-colors duration-120"
               >
-                {t('home.sidebar.moroccanSelection')}
+                {t('nav.lowPrices')}
               </Link>
               <Link
-                to="/catalog?languages=AR&inStockOnly=true"
-                className="text-body-md text-on-surface-variant hover:text-primary transition-colors duration-120"
+                to="/account?tab=orders"
+                className="text-body-md font-medium text-on-surface hover:text-primary transition-colors duration-120"
               >
-                {t('home.sidebar.arabicSelection')}
+                {t('nav.trackOrder')}
               </Link>
             </nav>
           </div>
 
-          <div className="h-px bg-outline-variant" />
-
-          {/* Dynamic Categories from Backend API */}
-          <div className="flex flex-col gap-gutter-sm">
-            <h2 className="text-label-md text-on-surface uppercase tracking-wider">
-              {t('home.sidebar.categories')}
+          {/* Card 2: By Language (2x2 compact pill buttons matching screenshot) */}
+          <div className="bg-white border border-outline-variant rounded-lg p-5 flex flex-col gap-3">
+            <h2 className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">
+              {t('nav.byLanguage')}
             </h2>
-
-            {categoriesLoading && (
-              <div className="flex flex-col gap-2 animate-pulse" aria-busy="true">
-                {Array.from({ length: 5 }).map((_, idx) => (
-                  <div key={idx} className="h-4 w-4/5 rounded bg-surface-container" />
-                ))}
-              </div>
-            )}
-
-            {!categoriesLoading && categoriesError !== null && (
-              <div className="flex flex-col gap-2">
-                <p className="text-label-sm text-error">
-                  {t('home.sidebar.categoriesError')}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => loadCategories()}
-                  className="text-label-sm text-primary hover:underline self-start"
+            <div className="flex flex-wrap gap-2">
+              {SIDEBAR_LANGUAGES.map((lang) => (
+                <Link
+                  key={lang.code}
+                  to={lang.to}
+                  className={`px-3 py-1.5 rounded text-label-md font-semibold transition-colors duration-120 ${
+                    lang.active
+                      ? 'bg-[#1a1c1c] text-white hover:bg-primary'
+                      : 'bg-surface-container text-on-surface hover:bg-on-surface hover:text-white'
+                  }`}
                 >
-                  {t('common.retry')}
-                </button>
-              </div>
-            )}
-
-            {!categoriesLoading && categoriesError === null && categories.length === 0 && (
-              <p className="text-label-sm text-on-surface-variant">
-                {t('home.sidebar.categoriesEmpty')}
-              </p>
-            )}
-
-            {!categoriesLoading && categoriesError === null && categories.length > 0 && (
-              <>
-                <nav
-                  aria-label={t('home.sidebar.categoriesAria')}
-                  className="flex flex-col gap-2"
-                >
-                  {visibleCategories.map((cat) => (
-                    <Link
-                      key={cat.id}
-                      to={`/catalog?categorySlug=${encodeURIComponent(cat.slug)}`}
-                      className="text-body-md text-on-surface-variant hover:text-primary transition-colors duration-120"
-                    >
-                      {cat.name}
-                    </Link>
-                  ))}
-                </nav>
-
-                {hasMoreCategories && (
-                  <button
-                    type="button"
-                    onClick={() => setShowAllCategories((v) => !v)}
-                    aria-expanded={showAllCategories}
-                    className="inline-flex items-center gap-1.5 text-label-md text-primary hover:underline self-start mt-1"
-                  >
-                    {showAllCategories ? (
-                      <>
-                        <ChevronUp className="w-4 h-4 shrink-0" aria-hidden="true" />
-                        <span>{t('home.sidebar.showFewerCategories')}</span>
-                      </>
-                    ) : (
-                      <>
-                        <ChevronDown className="w-4 h-4 shrink-0" aria-hidden="true" />
-                        <span>{t('home.sidebar.showMoreCategories')}</span>
-                      </>
-                    )}
-                  </button>
-                )}
-              </>
-            )}
+                  {t(lang.labelKey)}
+                </Link>
+              ))}
+            </div>
           </div>
-
-          <div className="h-px bg-outline-variant" />
-
-          {/* Format Quick Links */}
-          <nav
-            aria-label={t('home.sidebar.browseByFormatAria')}
-            className="flex flex-col gap-2.5"
-          >
-            <Link
-              to="/catalog?formats=PAPERBACK"
-              className="inline-flex items-center gap-2.5 text-body-md text-on-surface-variant hover:text-primary transition-colors duration-120"
-            >
-              <BookOpen className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
-              <span>{t('home.sidebar.paperbackEditions')}</span>
-            </Link>
-            <Link
-              to="/catalog?formats=POCKET"
-              className="inline-flex items-center gap-2.5 text-body-md text-on-surface-variant hover:text-primary transition-colors duration-120"
-            >
-              <Tag className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
-              <span>{t('home.sidebar.pocketEditions')}</span>
-            </Link>
-            <Link
-              to="/catalog?sort=price_asc"
-              className="inline-flex items-center gap-2.5 text-body-md text-primary hover:underline transition-colors duration-120"
-            >
-              <Tag className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
-              <span>{t('home.sidebar.lowestPricesFirst')}</span>
-            </Link>
-          </nav>
         </aside>
 
         {/* Right Main Column */}
         <div className="flex-1 min-w-0 flex flex-col gap-gutter-xl">
-          {/* Trending Tag Strip */}
-          <div className="flex items-center gap-2 flex-wrap">
-            {TRENDING_TAGS.map((tag) => (
-              <Link
-                key={tag.labelKey}
-                to={tag.to}
-                className="px-3 py-1 rounded-full bg-surface-container hover:bg-surface-variant text-label-sm text-on-surface transition-colors duration-120"
-              >
-                {t(tag.labelKey)}
-              </Link>
-            ))}
-          </div>
-
-          {/* 3-Slide Interactive Hero Carousel */}
+          {/* 3-Slide Alive Interactive Hero Carousel */}
           <section
             aria-label={t('home.hero.ariaLabel')}
             aria-roledescription="carousel"
-            onMouseEnter={() => setHeroPaused(true)}
-            onMouseLeave={() => setHeroPaused(false)}
-            onFocus={() => setHeroPaused(true)}
+            onMouseEnter={() => setHeroHovered(true)}
+            onMouseLeave={() => setHeroHovered(false)}
+            onFocus={() => setHeroHovered(true)}
             onBlur={(e) => {
               if (!e.currentTarget.contains(e.relatedTarget)) {
-                setHeroPaused(false);
+                setHeroHovered(false);
               }
             }}
             className="relative rounded-lg overflow-hidden bg-primary text-on-primary"
           >
-            {/* Subtle editorial background accent */}
+            {/* Subtle floating decorative shapes */}
             <div
-              className="pointer-events-none absolute -end-20 -top-24 w-72 h-72 rounded-full bg-primary-hover/60"
+              className="hero-float-ring pointer-events-none absolute -end-20 -top-24 w-72 h-72 rounded-full bg-primary-hover/60"
               aria-hidden="true"
             />
             <div
-              className="pointer-events-none absolute end-24 -bottom-24 w-64 h-64 rounded-full bg-on-surface/15"
+              className="hero-float-ring pointer-events-none absolute end-24 -bottom-24 w-64 h-64 rounded-full bg-on-surface/15"
               aria-hidden="true"
             />
 
-            <div className="relative z-10 min-h-[272px] p-6 sm:p-gutter-xl pb-16 sm:pb-gutter-xl flex flex-col justify-center items-start gap-gutter-sm">
-              <span className="px-3 py-1 rounded-full bg-on-surface text-surface text-label-sm">
-                {t(`home.hero.slides.${activeSlide.key}.badge`)}
-              </span>
-              <h1 className="text-display-lg-mobile sm:text-display-lg text-on-primary text-balance max-w-2xl">
-                {t(`home.hero.slides.${activeSlide.key}.title`)}
-              </h1>
-              <p className="text-body-lg text-on-primary/95 max-w-xl">
-                {t(`home.hero.slides.${activeSlide.key}.desc`)}
-              </p>
-              <Link
-                to={activeSlide.ctaTo}
-                className="mt-1 inline-block px-5 py-2.5 rounded bg-surface text-on-surface hover:bg-surface-container text-label-lg transition-colors duration-120"
-              >
-                {t(`home.hero.slides.${activeSlide.key}.cta`)}
-              </Link>
+            {/* Stacked Slides + 3 Real Overlapping Book Covers */}
+            <div className="relative z-10 flex items-center justify-between gap-gutter-lg pe-0 lg:pe-10">
+              <div className="grid flex-1 min-w-0 overflow-hidden">
+                {HERO_SLIDES.map((slide, idx) => {
+                  const isActive = idx === heroIndex;
+                  return (
+                    <div
+                      key={slide.key}
+                      aria-hidden={!isActive}
+                      className={`hero-slide col-start-1 row-start-1 min-h-[360px] lg:min-h-[400px] p-8 sm:p-12 lg:p-14 flex flex-col justify-center items-start gap-4 ${
+                        isActive ? 'hero-slide-active' : 'pointer-events-none'
+                      }`}
+                    >
+                      <h1 className="text-[36px] leading-[1.1] sm:text-[48px] sm:leading-[1.08] font-extrabold text-on-primary text-balance max-w-xl">
+                        {t(`home.hero.slides.${slide.key}.title`)}
+                      </h1>
+                      <p className="text-body-lg text-on-primary/90 max-w-lg">
+                        {t(`home.hero.slides.${slide.key}.desc`)}
+                      </p>
+                      <Link
+                        to={slide.ctaTo}
+                        tabIndex={isActive ? undefined : -1}
+                        className="mt-2 inline-block px-7 py-3 rounded bg-surface text-primary hover:bg-surface-container text-label-lg font-semibold shadow-sm transition-colors duration-120"
+                      >
+                        {t(`home.hero.slides.${slide.key}.cta`)}
+                      </Link>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {heroCovers.length > 0 && (
+                <div
+                  className="hero-cover-stack hidden lg:flex items-center justify-center relative w-80 h-72 shrink-0"
+                  aria-hidden={false}
+                >
+                  {heroCovers.map((book, idx) => {
+                    const authorLabel = joinAuthors(book.authors, t('common.unknownAuthor'));
+                    const tiltClass = HERO_STACK_TRANSFORMS[idx] || '';
+                    return (
+                      <Link
+                        key={book.id}
+                        to={getBookPath(book)}
+                        aria-label={t('bookCard.viewAria', { title: book.title })}
+                        className={`absolute w-36 xl:w-40 aspect-[3/4] rounded-md overflow-hidden border-[3px] border-white shadow-2xl bg-white transition-transform duration-200 hover:scale-105 hover:z-30 ${tiltClass}`}
+                      >
+                        <BookCover
+                          src={book.coverImageUrl}
+                          alt={book.title}
+                          title={book.title}
+                          author={authorLabel}
+                          language={book.language}
+                          placeholderCompact
+                        />
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
             {/* Carousel Controls & Dots */}
@@ -346,13 +329,14 @@ export default function HomePage() {
                         title: slideTitle,
                       })}
                       onClick={() => setHeroIndex(idx)}
-                      className={`h-2 rounded-full transition-all duration-200 ${
+                      className={`h-2 rounded-full transition-all duration-300 ${
                         active ? 'w-6 bg-surface' : 'w-2 bg-surface/50 hover:bg-surface'
                       }`}
                     />
                   );
                 })}
               </div>
+
               <div className="flex items-center gap-1">
                 <button
                   type="button"
@@ -377,67 +361,67 @@ export default function HomePage() {
               </div>
             </div>
           </section>
-
-          {/* Featured Books / Bestsellers Section */}
-          <section
-            id="featured-books"
-            aria-labelledby="featured-heading"
-            className="flex flex-col gap-gutter-md"
-          >
-            <div className="flex items-center justify-between gap-gutter-md">
-              <h2
-                id="featured-heading"
-                className="px-4 py-1.5 rounded-full bg-primary text-on-primary text-label-md"
-              >
-                {t('home.featured.title')}
-              </h2>
-              <Link
-                to="/catalog"
-                className="inline-flex items-center gap-1 text-label-md text-on-surface hover:text-primary transition-colors duration-120"
-              >
-                <span>{t('common.seeAll')}</span>
-                <ChevronRight className="w-4 h-4 rtl:rotate-180" aria-hidden="true" />
-              </Link>
-            </div>
-
-            {booksLoading && <BookCardSkeleton count={8} />}
-
-            {!booksLoading && booksError !== null && (
-              <ErrorBanner
-                title={t('home.featured.errorTitle')}
-                message={booksError || t('home.featured.errorMessage')}
-                onRetry={() => loadBooks()}
-              />
-            )}
-
-            {!booksLoading && booksError === null && books.length === 0 && (
-              <EmptyState
-                title={t('home.featured.emptyTitle')}
-                description={t('home.featured.emptyDesc')}
-                action={
-                  <Link
-                    to="/catalog"
-                    className="inline-flex items-center px-5 py-2.5 rounded bg-primary hover:bg-primary-hover text-on-primary text-label-md transition-colors duration-120"
-                  >
-                    {t('home.featured.emptyCta')}
-                  </Link>
-                }
-              />
-            )}
-
-            {!booksLoading && booksError === null && books.length > 0 && (
-              <div className="bg-surface-container rounded-lg p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md items-stretch">
-                {books.map((book) => (
-                  <BookCard key={book.id} book={book} />
-                ))}
-              </div>
-            )}
-          </section>
         </div>
       </div>
 
-      {/* Recently Added — See Books IRL (5-Column Strip, NO star ratings!) */}
-      {!booksLoading && booksError === null && recentStrip.length > 0 && (
+      {/* Curated 5-Column Rows matching Stitch HomeV2.png (Full width for crisp breathing room) */}
+      {curatedRows.length > 0 ? (
+        <div className="flex flex-col gap-gutter-xl">
+          {curatedRows.map((row) => (
+            <section
+              key={row.key}
+              aria-labelledby={`row-heading-${row.key}`}
+              className="flex flex-col gap-gutter-md"
+            >
+              <div className="flex items-center justify-between gap-gutter-md">
+                <h2
+                  id={`row-heading-${row.key}`}
+                  className="text-headline-sm font-bold text-on-surface"
+                >
+                  {t(row.titleKey)}
+                </h2>
+                <Link
+                  to={row.to}
+                  className="inline-flex items-center gap-1 text-label-md font-semibold text-primary hover:underline transition-colors duration-120"
+                >
+                  <span>{t('common.seeAll')}</span>
+                  <ChevronRight className="w-4 h-4 rtl:rotate-180" aria-hidden="true" />
+                </Link>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 items-stretch">
+                {row.books.slice(0, row.key === 'scifiClassics' ? 10 : 5).map((book) => (
+                  <BookCard key={book.id} book={book} />
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
+      ) : booksLoading ? (
+        <BookCardSkeleton count={10} />
+      ) : booksError !== null ? (
+        <ErrorBanner
+          title={t('home.featured.errorTitle')}
+          message={booksError || t('home.featured.errorMessage')}
+          onRetry={() => loadBooks()}
+        />
+      ) : (
+        <EmptyState
+          title={t('home.featured.emptyTitle')}
+          description={t('home.featured.emptyDesc')}
+          action={
+            <Link
+              to="/catalog"
+              className="inline-flex items-center px-5 py-2.5 rounded bg-primary hover:bg-primary-hover text-on-primary text-label-md transition-colors duration-120"
+            >
+              {t('home.featured.emptyCta')}
+            </Link>
+          }
+        />
+      )}
+
+      {/* Recently Added — See Books IRL (Seamless Marquee, NO star ratings!) */}
+      {!booksLoading && booksError === null && recentBooks.length > 0 && (
         <section aria-labelledby="recently-added-heading" className="flex flex-col gap-gutter-md">
           <div className="flex items-center justify-between gap-gutter-md">
             <h2 id="recently-added-heading" className="text-headline-md text-on-surface">
@@ -452,88 +436,95 @@ export default function HomePage() {
             </Link>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-gutter-lg items-stretch">
-            {recentStrip.map((book) => (
-              <Link
-                key={book.id}
-                to={getBookPath(book)}
-                className="group flex flex-col gap-2"
-              >
-                <div className="aspect-[3/4] rounded-md bg-surface-container p-3 flex items-center justify-center overflow-hidden">
-                  <div className="w-full h-full rounded-sm overflow-hidden">
-                    <BookCover
-                      src={book.coverImageUrl}
-                      alt={book.title}
-                      title={book.title}
-                      author={joinAuthors(book.authors, t('common.unknownAuthor'))}
-                      language={book.language}
-                      className="w-full h-full object-cover rounded-sm transition-transform duration-200 group-hover:scale-[1.03]"
-                    />
-                  </div>
-                </div>
-                <h3 className="text-title-md text-on-surface group-hover:text-primary transition-colors duration-120 line-clamp-2">
-                  {book.title}
-                </h3>
-                <div className="flex items-center justify-between gap-2 mt-auto">
-                  <span className="text-label-lg text-on-surface tabular-nums" dir="ltr">
-                    {formatMad(book.priceMad)}
-                  </span>
-                  {book.inStock ? (
-                    <span className="text-label-sm text-secondary">{t('common.inStock')}</span>
-                  ) : (
-                    <span className="text-label-sm text-on-surface-variant">
-                      {t('common.out')}
-                    </span>
-                  )}
-                </div>
-              </Link>
-            ))}
+          <div className="marquee-container">
+            <div className="marquee-track">
+              {marqueeBooks.map((book, idx) => {
+                const isDuplicate = recentBooks.length >= 4 && idx >= recentBooks.length;
+                return (
+                  <Link
+                    key={`${book.id}-${idx}`}
+                    to={getBookPath(book)}
+                    aria-hidden={isDuplicate ? 'true' : undefined}
+                    tabIndex={isDuplicate ? -1 : undefined}
+                    className="group flex flex-col gap-2 w-[200px] sm:w-[220px] shrink-0"
+                  >
+                    <div className="aspect-[3/4] rounded-md bg-surface-container p-3 flex items-center justify-center overflow-hidden">
+                      <div className="w-full h-full rounded-sm overflow-hidden">
+                        <BookCover
+                          src={book.coverImageUrl}
+                          alt={isDuplicate ? '' : book.title}
+                          title={book.title}
+                          author={joinAuthors(book.authors, t('common.unknownAuthor'))}
+                          language={book.language}
+                          className="w-full h-full object-cover rounded-sm transition-transform duration-200 group-hover:scale-[1.03]"
+                        />
+                      </div>
+                    </div>
+                    <h3 className="text-title-md text-on-surface group-hover:text-primary transition-colors duration-120 line-clamp-2">
+                      {book.title}
+                    </h3>
+                    <div className="flex items-center justify-between gap-2 mt-auto">
+                      <span className="text-label-lg text-on-surface tabular-nums" dir="ltr">
+                        {formatMad(book.priceMad)}
+                      </span>
+                      {book.inStock ? (
+                        <span className="text-label-sm text-secondary">{t('common.inStock')}</span>
+                      ) : (
+                        <span className="text-label-sm text-on-surface-variant">
+                          {t('common.out')}
+                        </span>
+                      )}
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
           </div>
         </section>
       )}
 
-      {/* 3-Column Trust & Delivery Strip */}
+      {/* 3-Column Trust & Delivery Strip matching Stitch HomeV2.png */}
       <section
         aria-label={t('home.trust.ariaLabel')}
-        className="bg-surface-container rounded-lg py-7 px-6 grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-outline-variant"
+        className="border-t border-outline-variant py-8 grid grid-cols-1 md:grid-cols-3 gap-gutter-lg"
       >
-        <div className="flex items-start gap-4 pb-5 md:pb-0 md:pe-6">
-          <div className="w-11 h-11 rounded-full bg-surface flex items-center justify-center shrink-0">
+        <div className="flex items-start gap-4">
+          <div className="w-11 h-11 rounded-lg bg-primary-container flex items-center justify-center shrink-0">
             <Truck className="w-[22px] h-[22px] text-primary" aria-hidden="true" />
           </div>
           <div className="flex flex-col gap-1">
-            <h3 className="text-title-md text-on-surface">
+            <h3 className="text-title-md text-on-surface font-semibold">
               {t('home.trust.deliveryTitle')}
             </h3>
-            <p className="text-body-md text-on-surface-variant">
+            <p className="text-body-sm text-on-surface-variant">
               {t('home.trust.deliveryDesc')}
             </p>
           </div>
         </div>
 
-        <div className="flex items-start gap-4 py-5 md:py-0 md:px-6">
-          <div className="w-11 h-11 rounded-full bg-surface flex items-center justify-center shrink-0">
-            <CreditCard className="w-[22px] h-[22px] text-secondary" aria-hidden="true" />
+        <div className="flex items-start gap-4">
+          <div className="w-11 h-11 rounded-lg bg-primary-container flex items-center justify-center shrink-0">
+            <CreditCard className="w-[22px] h-[22px] text-primary" aria-hidden="true" />
           </div>
           <div className="flex flex-col gap-1">
-            <h3 className="text-title-md text-on-surface">
+            <h3 className="text-title-md text-on-surface font-semibold">
               {t('home.trust.codTitle')}
             </h3>
-            <p className="text-body-md text-on-surface-variant">
+            <p className="text-body-sm text-on-surface-variant">
               {t('home.trust.codDesc')}
             </p>
           </div>
         </div>
 
-        <div className="flex items-start gap-4 pt-5 md:pt-0 md:ps-6">
-          <div className="w-11 h-11 rounded-full bg-surface flex items-center justify-center shrink-0">
-            <Camera className="w-[22px] h-[22px] text-on-surface" aria-hidden="true" />
+        <div className="flex items-start gap-4">
+          <div className="w-11 h-11 rounded-lg bg-primary-container flex items-center justify-center shrink-0">
+            <Camera className="w-[22px] h-[22px] text-primary" aria-hidden="true" />
           </div>
           <div className="flex flex-col gap-1">
-            <h3 className="text-title-md text-on-surface">
+            <h3 className="text-title-md text-on-surface font-semibold">
               {t('home.trust.photosTitle')}
             </h3>
-            <p className="text-body-md text-on-surface-variant">
+            <p className="text-body-sm text-on-surface-variant">
               {t('home.trust.photosDesc')}
             </p>
           </div>

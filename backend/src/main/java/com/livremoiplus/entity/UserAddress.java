@@ -46,6 +46,12 @@ public class UserAddress {
     @Column(nullable = false, length = 100)
     private String city;
 
+    @Column(length = 100)
+    private String region;
+
+    @Column(name = "zip_code", length = 20)
+    private String zipCode;
+
     @Column(name = "address_line", nullable = false, length = 500)
     private String addressLine;
 

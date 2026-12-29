@@ -60,6 +60,7 @@ public class SecurityConfig {
         configuration.setAllowedOrigins(origins);
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("Authorization", "Content-Type"));
+        configuration.setExposedHeaders(List.of("Content-Disposition"));
         configuration.setAllowCredentials(true);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
@@ -90,13 +91,18 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers(HttpMethod.GET,
                                 "/api/v1/books/**",
+                                "/api/books/**",
+                                "/api/v1/authors/**",
+                                "/api/authors/**",
                                 "/api/v1/categories/**",
                                 "/api/v1/shipping/cities",
                                 "/uploads/**"
                         ).permitAll()
                         .requestMatchers(HttpMethod.POST,
                                 "/api/v1/auth/register",
-                                "/api/v1/auth/login"
+                                "/api/v1/auth/login",
+                                "/api/v1/auth/google",
+                                "/api/auth/google"
                         ).permitAll()
                         .requestMatchers(
                                 "/swagger-ui/**",
@@ -107,6 +113,7 @@ public class SecurityConfig {
                         .requestMatchers(
                                 "/api/v1/auth/me",
                                 "/api/v1/account/**",
+                                "/api/account/**",
                                 "/api/v1/cart/**",
                                 "/api/v1/orders/**",
                                 "/api/v1/wishlist/**"

@@ -1,16 +1,21 @@
 package com.livremoiplus.service;
 
+import com.livremoiplus.dto.AuthorSummaryDto;
 import com.livremoiplus.dto.BookSummaryDto;
+import com.livremoiplus.dto.FavoriteExportItem;
 import com.livremoiplus.entity.Book;
 import com.livremoiplus.entity.User;
 import com.livremoiplus.entity.Wishlist;
 import com.livremoiplus.entity.WishlistId;
+import com.livremoiplus.exception.BadRequestException;
 import com.livremoiplus.exception.ResourceNotFoundException;
 import com.livremoiplus.repository.BookRepository;
 import com.livremoiplus.repository.UserRepository;
 import com.livremoiplus.repository.WishlistRepository;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Locale;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,6 +39,79 @@ public class WishlistService {
                 .filter(book -> book.getDeletedAt() == null)
                 .map(BookService::toSummaryDto)
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<FavoriteExportItem> getFavoriteExportItems(String userEmail) {
+        return getWishlist(userEmail).stream()
+                .map(WishlistService::toExportItem)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public byte[] exportFavoritesCsv(String userEmail) {
+        StringBuilder csv = new StringBuilder("id,title,authors,isbn,priceMad,bookUrl\n");
+        for (FavoriteExportItem item : getFavoriteExportItems(userEmail)) {
+            csv.append(escapeCsv(item.id() != null ? item.id().toString() : "")).append(',')
+                    .append(escapeCsv(item.title())).append(',')
+                    .append(escapeCsv(item.authors())).append(',')
+                    .append(escapeCsv(item.isbn())).append(',')
+                    .append(escapeCsv(item.priceMad() != null ? item.priceMad().toPlainString() : "")).append(',')
+                    .append(escapeCsv(item.bookUrl()))
+                    .append('\n');
+        }
+        return csv.toString().getBytes(StandardCharsets.UTF_8);
+    }
+
+    @Transactional(readOnly = true)
+    public byte[] exportFavoritesPdf(String userEmail) {
+        return FavoritesPdfGenerator.generate(getFavoriteExportItems(userEmail));
+    }
+
+    public static String validateExportFormat(String format) {
+        if (format == null || format.isBlank()) {
+            return "csv";
+        }
+        String normalized = format.trim().toLowerCase(Locale.ROOT);
+        if ("csv".equals(normalized) || "pdf".equals(normalized)) {
+            return normalized;
+        }
+        throw new BadRequestException("Invalid export format '" + format + "'. Allowed values: csv, pdf");
+    }
+
+    static String escapeCsv(String raw) {
+        if (raw == null) {
+            return "";
+        }
+        String safe = raw;
+        if (!safe.isEmpty()) {
+            char first = safe.charAt(0);
+            if (first == '=' || first == '+' || first == '-' || first == '@' || first == '\t' || first == '\r') {
+                safe = "'" + safe;
+            }
+        }
+        if (safe.indexOf(',') >= 0 || safe.indexOf('"') >= 0 || safe.indexOf('\n') >= 0 || safe.indexOf('\r') >= 0) {
+            return "\"" + safe.replace("\"", "\"\"") + "\"";
+        }
+        return safe;
+    }
+
+    private static FavoriteExportItem toExportItem(BookSummaryDto book) {
+        String authors = book.authors() == null ? "" : book.authors().stream()
+                .map(AuthorSummaryDto::name)
+                .filter(name -> name != null && !name.isBlank())
+                .collect(Collectors.joining("; "));
+        String isbn = book.isbn13() != null && !book.isbn13().isBlank()
+                ? book.isbn13()
+                : (book.isbn10() != null ? book.isbn10() : "");
+        return new FavoriteExportItem(
+                book.id(),
+                book.title(),
+                authors,
+                isbn,
+                book.priceMad(),
+                "/books/" + book.id()
+        );
     }
 
     @Transactional

@@ -9,7 +9,8 @@ public record PagedResponse<T>(
         int size,
         long totalElements,
         int totalPages,
-        boolean last
+        boolean last,
+        boolean hasNext
 ) {
     public static <T> PagedResponse<T> from(Page<T> page) {
         return new PagedResponse<>(
@@ -18,7 +19,8 @@ public record PagedResponse<T>(
                 page.getSize(),
                 page.getTotalElements(),
                 page.getTotalPages(),
-                page.isLast()
+                page.isLast(),
+                page.hasNext()
         );
     }
 }

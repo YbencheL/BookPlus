@@ -47,7 +47,12 @@
     "PAPERBACK": "غلاف ورقي",
     "HARDCOVER": "غلاف مقوى",
     "POCKET": "طبعة جيب",
-    "bookPhoto": "صورة الكتاب"
+    "bookPhoto": "صورة الكتاب",
+    "short": {
+      "PAPERBACK": "PB",
+      "HARDCOVER": "HC",
+      "POCKET": "Pocket"
+    }
   },
   "sort": {
     "newest": "الأحدث",
@@ -69,11 +74,20 @@
     "newArrivals": "وصل حديثاً",
     "inStockNow": "متوفر الآن",
     "lowPrices": "أسعار مناسبة",
-    "trackOrder": "تتبع الطلب"
+    "trackOrder": "تتبع الطلب",
+    "seeAllCategory": "عرض كل {{category}}",
+    "byLanguage": "حسب اللغة",
+    "byFormat": "حسب الشكل",
+    "quickLinks": "روابط سريعة",
+    "browseAll": "تصفح الكل",
+    "newInCategory": "جديد في {{category}}"
   },
   "header": {
     "searchLabel": "العنوان أو المؤلف أو ردمك",
-    "searchPlaceholder": "ابحث بالعنوان أو المؤلف أو ردمك ضمن 3 ملايين كتاب",
+    "searchPlaceholder": "ابحث عن كتاب أو مؤلف أو ISBN",
+    "autocompleteLoading": "جارٍ البحث في الفهرس...",
+    "autocompleteNoResults": "لم يتم العثور على كتب لهذا البحث.",
+    "autocompleteSeeAll": "عرض جميع النتائج لـ «{{query}}»",
     "searchPlaceholderMobile": "ابحث بالعنوان أو المؤلف أو ردمك",
     "searchSubmit": "بحث",
     "searchButtonAria": "البحث في الكتب",
@@ -98,21 +112,29 @@
     "adminPanel": "لوحة الإدارة"
   },
   "footer": {
-    "description": "أول مكتبة إلكترونية بالمغرب — الدار البيضاء والرباط. أكثر من 3 ملايين كتاب مع التوصيل إلى جميع المدن.",
+    "description": "مكتبتك الإلكترونية الرائدة في المغرب للأدب والكتب الكلاسيكية والخيال العلمي والشباب والمؤلفين المغاربة.",
     "bookstoresHeading": "مكتباتنا",
     "casablancaAddress": "الدار البيضاء: 6 زنقة عبد الرحمان الكواكبي، غوتيي",
     "rabatAddress": "الرباط: 3 شارع الأطلس، أكدال",
-    "infoHeading": "معلومات",
+    "infoHeading": "التنقل",
     "infoAriaLabel": "روابط التذييل",
+    "aboutLink": "من نحن",
+    "bookshopsLink": "مكتباتنا",
+    "shippingLink": "التوصيل والشحن",
+    "returnsLink": "سياسة الإرجاع",
     "faqLink": "الأسئلة الشائعة والتوصيل",
     "contactLink": "اتصل بنا",
+    "trackOrderLink": "تتبع الطلب",
+    "legalHeading": "قانوني",
+    "termsLink": "شروط الاستخدام",
     "privacyLink": "سياسة الخصوصية",
     "catalogLink": "تصفح الفهرس",
     "customerCareHeading": "خدمة الزبناء",
     "email": "contact@livremoi.ma",
     "hours": "الإثنين–السبت 09:30–19:30",
     "whatsappSupport": "دعم واتساب",
-    "copyright": "© 2026 LivreMoi.ma — جميع الحقوق محفوظة.",
+    "copyright": "© 2026 LivreMoiPlus المغرب. جميع الحقوق محفوظة.",
+    "citiesFooter": "الدار البيضاء  •  الرباط  •  مراكش",
     "paymentsAccepted": "نقبل الدفع عند الاستلام والبطاقات البنكية المغربية"
   },
   "home": {
@@ -149,6 +171,8 @@
       "slideLabel": "الشريحة {{number}}: {{title}}",
       "prevSlide": "الشريحة السابقة",
       "nextSlide": "الشريحة التالية",
+      "playCarousel": "تشغيل العرض",
+      "pauseCarousel": "إيقاف العرض مؤقتاً",
       "slides": {
         "slide1": {
           "badge": "شاهد الكتب على أرض الواقع — جديد الموقع",
@@ -181,6 +205,12 @@
     "recent": {
       "title": "أُضيف حديثاً — شاهد الكتب عن قرب"
     },
+    "rows": {
+      "scifiClassics": "خيال علمي وكلاسيكيات",
+      "frenchSelection": "مختارات فرنسية",
+      "arabicMoroccan": "قراءات عربية ومغربية",
+      "under100Mad": "أقل من 100 د.م."
+    },
     "trust": {
       "ariaLabel": "مزايا التوصيل والدفع عند الاستلام",
       "deliveryTitle": "التوصيل إلى جميع أنحاء المغرب",
@@ -194,7 +224,21 @@
   "bookCard": {
     "viewAria": "عرض {{title}}",
     "coverAlt": "غلاف {{title}}",
-    "viewDetails": "عرض التفاصيل"
+    "viewDetails": "عرض التفاصيل",
+    "quickAdd": "أضف للسلة",
+    "saveWishlist": "حفظ في المفضلة",
+    "savedWishlist": "محفوظ في المفضلة",
+    "viewAuthor": "عرض كتب {{author}}"
+  },
+  "toast": {
+    "addedToCart": "تمت الإضافة إلى السلة.",
+    "viewBasket": "عرض السلة",
+    "savedToWishlist": "تم الحفظ في المفضلة.",
+    "removedFromWishlist": "تمت الإزالة من المفضلة.",
+    "signInRequired": "يرجى تسجيل الدخول للمتابعة."
+  },
+  "whatsapp": {
+    "supportLabel": "دعم واتساب"
   },
   "catalog": {
     "headingAll": "جميع الكتب",
@@ -222,6 +266,11 @@
     "priceRangeError": "لا يمكن أن يتجاوز السعر الأدنى السعر الأقصى.",
     "applyPrice": "تطبيق السعر",
     "categoryHeading": "التصنيف",
+    "authorHeading": "المؤلف",
+    "authorSearchPlaceholder": "ابحث عن مؤلف...",
+    "chipAuthor": "المؤلف: {{author}}",
+    "allAuthors": "جميع المؤلفين",
+    "noAuthorsFound": "لم يتم العثور على مؤلفين.",
     "activeFiltersAria": "المرشحات النشطة",
     "removeFilterAria": "إزالة المرشح {{label}}",
     "chipQuery": "بحث: {{query}}",
@@ -234,7 +283,11 @@
     "emptyTitle": "لم تُطابق أي كتب بحثك",
     "emptyDesc": "جرّب مسح مرشحات اللغة أو الشكل أو السعر، أو البحث بعنوان أو مؤلف أو رقم ردمك آخر.",
     "paginationAria": "ترقيم الصفحات",
-    "pageOf": "صفحة {{current}} من {{total}}"
+    "pageOf": "صفحة {{current}} من {{total}}",
+    "loadMore": "عرض المزيد من الكتب",
+    "loadingMore": "جارٍ تحميل المزيد من الكتب...",
+    "endOfCatalog": "لقد وصلت إلى نهاية الفهرس.",
+    "showingOfTotal": "عرض {{shown}} من أصل {{total}}"
   },
   "bookDetail": {
     "breadcrumbAria": "مسار التنقل",
@@ -268,7 +321,14 @@
     "pagesValue": "{{count}} صفحة",
     "weightValue": "{{weight}} غ",
     "synopsisHeading": "نبذة عن الكتاب",
-    "synopsisEmpty": "لا تتوفر نبذة لهذه الطبعة حالياً."
+    "synopsisEmpty": "لا تتوفر نبذة لهذه الطبعة حالياً.",
+    "synopsisFallbackIntro": "كتاب {{title}} من تأليف {{author}} هو طبعة {{format}} صادرة باللغة {{language}}{{publisherPart}}{{yearPart}}{{pagesPart}}.",
+    "synopsisFallbackPublisher": " عن {{publisher}}",
+    "synopsisFallbackYear": " سنة {{year}}",
+    "synopsisFallbackPages": " ({{count}} صفحة)",
+    "synopsisFallbackDetails": "متوفر للتوصيل إلى جميع مدن المغرب مع إمكانية الدفع عند الاستلام (COD) أو بالبطاقة البنكية المغربية. يمكنك الاطلاع على الصور والمواصفات أعلاه قبل الطلب.",
+    "moreFromAuthor": "المزيد من تأليف {{author}}",
+    "seeAllByAuthor": "عرض كل كتب {{author}}"
   },
   "gallery": {
     "ariaLabel": "معرض صور الكتاب",
@@ -355,6 +415,12 @@
     "benefit1": "حفظ لغتك المفضلة ومدينتك للتوصيل داخل المغرب.",
     "benefit2": "إتمام أسرع للدفع عند الاستلام فور إطلاق الطلبات.",
     "benefit3": "متابعة سجل طلباتك وقائمة مفضلاتك في مكان واحد.",
+    "invalidEmail": "يرجى إدخال بريد إلكتروني صحيح (مثال: name@example.com).",
+    "orDivider": "أو",
+    "googleSignIn": "المتابعة باستخدام Google",
+    "googleLoading": "جارٍ تسجيل الدخول عبر Google...",
+    "googleError": "فشل تسجيل الدخول عبر Google. يرجى المحاولة مجدداً.",
+    "googleNotConfigured": "تسجيل الدخول عبر Google غير مهيأ حالياً.",
     "errors": {
       "fullNameRequired": "يرجى إدخال اسمك الكامل.",
       "fullNameMax": "يجب ألا يتجاوز الاسم الكامل 150 حرفاً.",
@@ -521,7 +587,19 @@
     "cmiDescription": "تأكيد تجريبي للأداء عبر البطاقة البنكية المغربية في هذا المتجر.",
     "summaryHeading": "ملخص الطلب",
     "shippingFee": "تكلفة الشحن",
-    "total": "الإجمالي"
+    "total": "الإجمالي",
+    "region": "الجهة",
+    "selectRegion": "اختر جهتك",
+    "zipCode": "الرمز البريدي",
+    "zipCodePlaceholder": "20000",
+    "addressLabelField": "تسمية العنوان",
+    "addressLabelPlaceholder": "المنزل، العمل، إلخ.",
+    "recipientName": "اسم المستلم",
+    "recipientPhone": "هاتف المستلم",
+    "saveAddressToggle": "حفظ هذا العنوان في حسابي",
+    "makeDefaultToggle": "تعيين كعنوان افتراضي",
+    "useNewAddress": "إضافة عنوان جديد",
+    "useSavedList": "اختيار عنوان محفوظ"
   },
   "orders": {
     "heading": "تتبع الطلب",
@@ -629,7 +707,13 @@
     "wishlistAddedToCart": "تمت إضافة الكتاب إلى السلة.",
     "addressRequiredError": "يرجى تعبئة جميع حقول العنوان المطلوبة.",
     "addressCreated": "تم حفظ عنوان التوصيل.",
-    "addressDeleted": "تم حذف عنوان التوصيل."
+    "addressDeleted": "تم حذف عنوان التوصيل.",
+    "exportCsv": "تصدير CSV",
+    "exportJson": "تصدير JSON",
+    "exportPdf": "تصدير PDF",
+    "exporting": "جارٍ التصدير...",
+    "exportError": "تعذّر تصدير المفضلة. يرجى المحاولة مجدداً.",
+    "exportSuccess": "تم تصدير قائمة المفضلة بنجاح."
   },
   "admin": {
     "title": "لوحة تحكم الإدارة",

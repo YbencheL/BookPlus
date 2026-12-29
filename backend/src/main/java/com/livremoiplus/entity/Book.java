@@ -47,6 +47,9 @@ public class Book {
     @Column(length = 13, unique = true)
     private String isbn13;
 
+    @Column(name = "open_library_key", length = 100)
+    private String openLibraryKey;
+
     @Column(nullable = false, length = 500)
     private String title;
 

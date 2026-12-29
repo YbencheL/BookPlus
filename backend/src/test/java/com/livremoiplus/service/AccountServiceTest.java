@@ -77,6 +77,8 @@ class AccountServiceTest {
                 .recipientName("Amina")
                 .phone("+212611223344")
                 .city("Casablanca")
+                .region("Casablanca-Settat")
+                .zipCode("20000")
                 .addressLine("6 rue Kawakib")
                 .isDefault(Boolean.TRUE)
                 .createdAt(Instant.parse("2026-12-29T13:00:00Z"))
@@ -89,6 +91,8 @@ class AccountServiceTest {
         assertThat(addresses).hasSize(1);
         assertThat(addresses.getFirst().isDefault()).isTrue();
         assertThat(addresses.getFirst().city()).isEqualTo("Casablanca");
+        assertThat(addresses.getFirst().region()).isEqualTo("Casablanca-Settat");
+        assertThat(addresses.getFirst().zipCode()).isEqualTo("20000");
     }
 
     @Test
@@ -103,11 +107,13 @@ class AccountServiceTest {
 
         UserAddressDto created = accountService.addAddress(
                 "amina@livremoi.ma",
-                new CreateAddressRequest("Office", "Amina", "+212611223344", "Rabat", "3 ave Atlas", true)
+                new CreateAddressRequest("Office", "Amina", "+212611223344", "Rabat", " Rabat-Salé-Kénitra ", " 10000 ", "3 ave Atlas", true)
         );
 
         assertThat(created.id()).isEqualTo(9L);
         assertThat(created.isDefault()).isTrue();
+        assertThat(created.region()).isEqualTo("Rabat-Salé-Kénitra");
+        assertThat(created.zipCode()).isEqualTo("10000");
 
         InOrder order = inOrder(userAddressRepository);
         order.verify(userAddressRepository).clearDefaultForUser(1L);

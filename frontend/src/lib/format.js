@@ -38,6 +38,21 @@ export const STORE_LOCATIONS = [
   },
 ];
 
+export const MOROCCO_REGIONS = [
+  'Casablanca-Settat',
+  'Rabat-Salé-Kénitra',
+  'Marrakech-Safi',
+  'Souss-Massa',
+  'Tanger-Tétouan-Al Hoceïma',
+  'Fès-Meknès',
+  'Oriental',
+  'Béni Mellal-Khénifra',
+  'Drâa-Tafilalet',
+  'Guelmim-Oued Noun',
+  'Laâyoune-Sakia El Hamra',
+  'Dakhla-Oued Ed-Dahab',
+];
+
 export const DELIVERY_CITIES = [
   { value: 'casablanca', label: 'Casablanca', feeMad: 20, eta: '24h (Next-Day)', note: 'Pay in cash at your door or by card.' },
   { value: 'rabat', label: 'Rabat', feeMad: 25, eta: '24–48h', note: 'Pay in cash at your door or by card.' },
@@ -61,6 +76,19 @@ export function formatLanguageLabel(code) {
 export function formatFormatLabel(code) {
   const found = FORMAT_OPTIONS.find((item) => item.value === code);
   return found ? found.label : code || '—';
+}
+
+export function formatCompactBadge(format) {
+  switch (String(format || '').toUpperCase()) {
+    case 'PAPERBACK':
+      return 'PB';
+    case 'HARDCOVER':
+      return 'HC';
+    case 'POCKET':
+      return 'Pocket';
+    default:
+      return format || '';
+  }
 }
 
 export function formatImageType(type) {

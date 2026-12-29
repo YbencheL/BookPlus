@@ -1,4 +1,4 @@
-export default function BrandLogo({ compact = false }) {
+export default function BrandLogo({ compact = false, dark = false }) {
   return (
     <span
       dir="ltr"
@@ -8,23 +8,23 @@ export default function BrandLogo({ compact = false }) {
       aria-label="LivreMoi.ma"
     >
       <span
-        className={`inline-flex items-center bg-primary text-on-primary rounded-l px-2 ${
+        className={`inline-flex items-center bg-primary text-on-primary rounded px-2 ${
           compact ? 'py-0.5' : 'py-1'
         } leading-none`}
       >
         LIVRE
       </span>
       <span
-        className={`inline-flex items-center bg-on-surface text-surface rounded-r px-2 ${
-          compact ? 'py-0.5' : 'py-1'
-        } leading-none`}
+        className={`inline-flex items-center pl-1.5 leading-none ${
+          dark ? 'text-white' : 'text-on-surface'
+        }`}
       >
         MOI
       </span>
       <span
-        className={`ml-0.5 font-semibold text-primary leading-none ${
-          compact ? 'text-[12px]' : 'text-[13px]'
-        } self-end mb-0.5`}
+        className={`font-semibold leading-none ${
+          dark ? 'text-white/90' : 'text-primary'
+        } ${compact ? 'text-[13px]' : 'text-[15px]'}`}
       >
         .ma
       </span>

@@ -47,7 +47,12 @@
     "PAPERBACK": "Paperback",
     "HARDCOVER": "Hardcover",
     "POCKET": "Pocket Edition",
-    "bookPhoto": "Book Photo"
+    "bookPhoto": "Book Photo",
+    "short": {
+      "PAPERBACK": "PB",
+      "HARDCOVER": "HC",
+      "POCKET": "Pocket"
+    }
   },
   "sort": {
     "newest": "Newest",
@@ -69,11 +74,20 @@
     "newArrivals": "New Arrivals",
     "inStockNow": "In Stock Now",
     "lowPrices": "Low Prices",
-    "trackOrder": "Track Order"
+    "trackOrder": "Track Order",
+    "seeAllCategory": "See all {{category}}",
+    "byLanguage": "By Language",
+    "byFormat": "By Format",
+    "quickLinks": "Quick Links",
+    "browseAll": "Browse All",
+    "newInCategory": "New in {{category}}"
   },
   "header": {
     "searchLabel": "Title, author, or ISBN",
-    "searchPlaceholder": "Title, author, ISBN among 3 Million Products",
+    "searchPlaceholder": "Search books, authors, or ISBNs",
+    "autocompleteLoading": "Searching catalog...",
+    "autocompleteNoResults": "No books found for this search.",
+    "autocompleteSeeAll": "See all results for “{{query}}”",
     "searchPlaceholderMobile": "Search title, author, or ISBN",
     "searchSubmit": "Find",
     "searchButtonAria": "Search books",
@@ -98,21 +112,29 @@
     "adminPanel": "Admin Panel"
   },
   "footer": {
-    "description": "Morocco's #1 online bookstore — Casablanca & Rabat. Over 3 million books delivered nationwide.",
+    "description": "Your premier online bookstore in Morocco for literature, classics, science fiction, youth comics, and regional authors.",
     "bookstoresHeading": "Our Bookstores",
     "casablancaAddress": "Casablanca: 6 Abderrahmane Kawakib St, Gauthier",
     "rabatAddress": "Rabat: 3 Atlas Ave, Agdal",
-    "infoHeading": "Information",
+    "infoHeading": "Navigation",
     "infoAriaLabel": "Footer links",
+    "aboutLink": "About Us",
+    "bookshopsLink": "Bookshops",
+    "shippingLink": "Shipping & Delivery",
+    "returnsLink": "Returns Policy",
     "faqLink": "FAQ & Delivery Info",
-    "contactLink": "Contact Us",
+    "contactLink": "Contact",
+    "trackOrderLink": "Track Order",
+    "legalHeading": "Legal",
+    "termsLink": "Terms of Service",
     "privacyLink": "Privacy Policy",
     "catalogLink": "Browse Catalog",
     "customerCareHeading": "Customer Care",
     "email": "contact@livremoi.ma",
     "hours": "Mon–Sat 09:30–19:30",
     "whatsappSupport": "WhatsApp Support",
-    "copyright": "© 2026 LivreMoi.ma — All rights reserved.",
+    "copyright": "© 2026 LivreMoiPlus Morocco. All rights reserved.",
+    "citiesFooter": "Casablanca  •  Rabat  •  Marrakech",
     "paymentsAccepted": "Cash on Delivery (COD) & Moroccan Bank Cards Accepted"
   },
   "home": {
@@ -149,6 +171,8 @@
       "slideLabel": "Slide {{number}}: {{title}}",
       "prevSlide": "Previous slide",
       "nextSlide": "Next slide",
+      "playCarousel": "Play slideshow",
+      "pauseCarousel": "Pause slideshow",
       "slides": {
         "slide1": {
           "badge": "See Books IRL — New on LivreMoi.ma",
@@ -181,6 +205,12 @@
     "recent": {
       "title": "Recently Added — See Books IRL"
     },
+    "rows": {
+      "scifiClassics": "Sci-Fi & Classics",
+      "frenchSelection": "French Selection",
+      "arabicMoroccan": "Arabic & Moroccan Reads",
+      "under100Mad": "Under 100 MAD"
+    },
     "trust": {
       "ariaLabel": "Delivery and Cash on Delivery highlights",
       "deliveryTitle": "Delivery Across Morocco",
@@ -194,7 +224,21 @@
   "bookCard": {
     "viewAria": "View {{title}}",
     "coverAlt": "{{title}} cover",
-    "viewDetails": "View Details"
+    "viewDetails": "View Details",
+    "quickAdd": "Add to Cart",
+    "saveWishlist": "Save to wishlist",
+    "savedWishlist": "Saved in wishlist",
+    "viewAuthor": "View books by {{author}}"
+  },
+  "toast": {
+    "addedToCart": "Added to your basket.",
+    "viewBasket": "View Basket",
+    "savedToWishlist": "Saved to your favorites.",
+    "removedFromWishlist": "Removed from your favorites.",
+    "signInRequired": "Please sign in to continue."
+  },
+  "whatsapp": {
+    "supportLabel": "WhatsApp Support"
   },
   "catalog": {
     "headingAll": "All Books",
@@ -222,6 +266,11 @@
     "priceRangeError": "Min price cannot exceed max price.",
     "applyPrice": "Apply Price",
     "categoryHeading": "Category",
+    "authorHeading": "Author",
+    "authorSearchPlaceholder": "Search authors...",
+    "chipAuthor": "Author: {{author}}",
+    "allAuthors": "All authors",
+    "noAuthorsFound": "No authors found.",
     "activeFiltersAria": "Active filters",
     "removeFilterAria": "Remove filter {{label}}",
     "chipQuery": "Query: {{query}}",
@@ -234,7 +283,11 @@
     "emptyTitle": "No books matched your search",
     "emptyDesc": "Try clearing language, format, or price filters, or search by a different title, author, or ISBN.",
     "paginationAria": "Pagination",
-    "pageOf": "Page {{current}} of {{total}}"
+    "pageOf": "Page {{current}} of {{total}}",
+    "loadMore": "Load More Books",
+    "loadingMore": "Loading more books...",
+    "endOfCatalog": "You've reached the end of the catalog.",
+    "showingOfTotal": "Showing {{shown}} of {{total}}"
   },
   "bookDetail": {
     "breadcrumbAria": "Breadcrumb",
@@ -268,7 +321,14 @@
     "pagesValue": "{{count}} pages",
     "weightValue": "{{weight}} g",
     "synopsisHeading": "Synopsis",
-    "synopsisEmpty": "No synopsis is available for this edition yet."
+    "synopsisEmpty": "No synopsis is available for this edition yet.",
+    "synopsisFallbackIntro": "{{title}} by {{author}} is a {{format}} edition published in {{language}}{{publisherPart}}{{yearPart}}{{pagesPart}}.",
+    "synopsisFallbackPublisher": " by {{publisher}}",
+    "synopsisFallbackYear": " in {{year}}",
+    "synopsisFallbackPages": " ({{count}} pages)",
+    "synopsisFallbackDetails": "Available for nationwide delivery across Morocco with Cash on Delivery (COD) and Moroccan bank card options. Inspect the real cover photos and specifications above before ordering.",
+    "moreFromAuthor": "More from {{author}}",
+    "seeAllByAuthor": "View all by {{author}}"
   },
   "gallery": {
     "ariaLabel": "Book photo gallery",
@@ -355,6 +415,12 @@
     "benefit1": "Save your preferred language and Moroccan delivery city.",
     "benefit2": "Fast Cash on Delivery (COD) checkout when ordering launches.",
     "benefit3": "Access your order history and saved wishlist in one place.",
+    "invalidEmail": "Please enter a valid email address (e.g., name@example.com).",
+    "orDivider": "or",
+    "googleSignIn": "Continue with Google",
+    "googleLoading": "Signing in with Google...",
+    "googleError": "Google sign-in failed. Please try again.",
+    "googleNotConfigured": "Google sign-in is not configured yet.",
     "errors": {
       "fullNameRequired": "Please enter your full name.",
       "fullNameMax": "Full name must not exceed 150 characters.",
@@ -521,7 +587,19 @@
     "cmiDescription": "Simulated Moroccan bank card payment confirmation for this demo storefront.",
     "summaryHeading": "Order Summary",
     "shippingFee": "Shipping Fee",
-    "total": "Total"
+    "total": "Total",
+    "region": "Region",
+    "selectRegion": "Select your region",
+    "zipCode": "Postal Code",
+    "zipCodePlaceholder": "20000",
+    "addressLabelField": "Address Label",
+    "addressLabelPlaceholder": "Home, Office, etc.",
+    "recipientName": "Recipient Name",
+    "recipientPhone": "Recipient Phone",
+    "saveAddressToggle": "Save this address to my account",
+    "makeDefaultToggle": "Set as default address",
+    "useNewAddress": "Add a new address",
+    "useSavedList": "Choose a saved address"
   },
   "orders": {
     "heading": "Order Tracking",
@@ -629,7 +707,13 @@
     "wishlistAddedToCart": "Book added to your basket.",
     "addressRequiredError": "Please fill in all required address fields.",
     "addressCreated": "Delivery address saved.",
-    "addressDeleted": "Delivery address deleted."
+    "addressDeleted": "Delivery address deleted.",
+    "exportCsv": "Export CSV",
+    "exportJson": "Export JSON",
+    "exportPdf": "Export PDF",
+    "exporting": "Exporting...",
+    "exportError": "Could not export your favorites. Please try again.",
+    "exportSuccess": "Favorites exported successfully."
   },
   "admin": {
     "title": "Admin Dashboard",

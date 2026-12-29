@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, SlidersHorizontal, X } from 'lucide-react';
+import { SlidersHorizontal, X } from 'lucide-react';
 import BookCard from '../components/BookCard.jsx';
 import BookCardSkeleton from '../components/BookCardSkeleton.jsx';
 import { EmptyState, ErrorBanner } from '../components/ErrorBanner.jsx';
+import LoadMoreBar from '../components/LoadMoreBar.jsx';
 import { useI18n } from '../context/I18nContext.jsx';
-import { getCategories, searchBooks } from '../lib/api.js';
+import { getAuthors, getCategories, searchBooks } from '../lib/api.js';
 import {
   FORMAT_OPTIONS,
   LANGUAGE_OPTIONS,
@@ -14,9 +15,43 @@ import {
   formatLanguageLabel,
 } from '../lib/format.js';
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 30;
 const KNOWN_LANG_KEYS = new Set(['en', 'fr', 'ar', 'ma']);
 const KNOWN_FORMAT_KEYS = new Set(['PAPERBACK', 'HARDCOVER', 'POCKET']);
+
+function buildSearchFilters(paramsString, page) {
+  const params = new URLSearchParams(paramsString);
+  return {
+    q: params.get('q') || undefined,
+    author: params.get('author') || undefined,
+    languages: params.getAll('languages'),
+    formats: params.getAll('formats'),
+    categoryId: params.get('categoryId') || undefined,
+    categorySlug: params.get('categorySlug') || undefined,
+    minPrice: params.get('minPrice') || undefined,
+    maxPrice: params.get('maxPrice') || undefined,
+    inStockOnly: params.get('inStockOnly') === 'true' ? true : undefined,
+    sort: params.get('sort') || 'newest',
+    page,
+    size: PAGE_SIZE,
+  };
+}
+
+function getAuthorName(entry) {
+  if (typeof entry === 'string') return entry;
+  return entry?.name || entry?.authorName || '';
+}
+
+function appendUniqueBooks(prevBooks, nextBooks) {
+  const seen = new Set(prevBooks.map((item) => item?.id).filter((id) => id !== undefined && id !== null));
+  const uniqueAdditions = nextBooks.filter((item) => {
+    if (item?.id === undefined || item?.id === null) return true;
+    if (seen.has(item.id)) return false;
+    seen.add(item.id);
+    return true;
+  });
+  return [...prevBooks, ...uniqueAdditions];
+}
 
 export default function CatalogPage() {
   const { locale, t } = useI18n();
@@ -24,6 +59,7 @@ export default function CatalogPage() {
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
   const q = searchParams.get('q') || '';
+  const author = searchParams.get('author') || '';
   const languages = searchParams.getAll('languages');
   const formats = searchParams.getAll('formats');
   const categoryId = searchParams.get('categoryId') || '';
@@ -38,16 +74,20 @@ export default function CatalogPage() {
   const [priceErrorKey, setPriceErrorKey] = useState('');
 
   const [categories, setCategories] = useState([]);
-  const [data, setData] = useState({
-    content: [],
-    page: 0,
-    size: PAGE_SIZE,
-    totalElements: 0,
-    totalPages: 0,
-    last: true,
-  });
+  const [authors, setAuthors] = useState([]);
+  const [authorsLoading, setAuthorsLoading] = useState(false);
+  const [authorSearch, setAuthorSearch] = useState('');
+  const [books, setBooks] = useState([]);
+  const [currentPage, setCurrentPage] = useState(0);
+  const [totalElements, setTotalElements] = useState(0);
+  const [hasNext, setHasNext] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState(null);
+  const [loadMoreError, setLoadMoreError] = useState(null);
+
+  const loadMoreAbortRef = useRef(null);
+  const requestSeqRef = useRef(0);
 
   const getLanguageLabel = useCallback(
     (code) => {
@@ -77,54 +117,136 @@ export default function CatalogPage() {
     return () => controller.abort();
   }, []);
 
-  const queryKey = searchParams.toString();
+  useEffect(() => {
+    const controller = new AbortController();
+    const trimmed = authorSearch.trim();
+    const delayMs = trimmed ? 200 : 0;
+
+    const timer = window.setTimeout(async () => {
+      setAuthorsLoading(true);
+      try {
+        const list = await getAuthors({
+          q: trimmed || undefined,
+          limit: 20,
+          signal: controller.signal,
+        });
+        if (!controller.signal.aborted) {
+          setAuthors(Array.isArray(list) ? list : []);
+        }
+      } catch (err) {
+        if (err.name === 'AbortError') return;
+        if (!controller.signal.aborted) {
+          setAuthors([]);
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setAuthorsLoading(false);
+        }
+      }
+    }, delayMs);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [authorSearch]);
+
+  const filterKey = useMemo(() => {
+    const params = new URLSearchParams(searchParams);
+    params.delete('page');
+    return params.toString();
+  }, [searchParams]);
+
+  const activeFilterKeyRef = useRef(filterKey);
 
   const fetchResults = useCallback(
     async (signal) => {
+      loadMoreAbortRef.current?.abort();
+      loadMoreAbortRef.current = null;
+      const seq = requestSeqRef.current + 1;
+      requestSeqRef.current = seq;
+      activeFilterKeyRef.current = filterKey;
+
       setLoading(true);
+      setLoadingMore(false);
       setError(null);
+      setLoadMoreError(null);
+      setBooks([]);
+      setCurrentPage(0);
+      setTotalElements(0);
+      setHasNext(false);
+
       try {
-        const params = new URLSearchParams(queryKey);
-        const result = await searchBooks(
-          {
-            q: params.get('q') || undefined,
-            languages: params.getAll('languages'),
-            formats: params.getAll('formats'),
-            categoryId: params.get('categoryId') || undefined,
-            categorySlug: params.get('categorySlug') || undefined,
-            minPrice: params.get('minPrice') || undefined,
-            maxPrice: params.get('maxPrice') || undefined,
-            inStockOnly: params.get('inStockOnly') === 'true' ? true : undefined,
-            sort: params.get('sort') || 'newest',
-            page: Math.max(Number.parseInt(params.get('page') || '0', 10) || 0, 0),
-            size: PAGE_SIZE,
-          },
-          { signal },
-        );
-        setData({
-          content: Array.isArray(result?.content) ? result.content : [],
-          page: result?.page ?? 0,
-          size: result?.size ?? PAGE_SIZE,
-          totalElements: result?.totalElements ?? 0,
-          totalPages: result?.totalPages ?? 0,
-          last: result?.last ?? true,
-        });
+        const result = await searchBooks(buildSearchFilters(filterKey, 0), { signal });
+        if (signal?.aborted || seq !== requestSeqRef.current) return;
+        const items = Array.isArray(result?.content) ? result.content : [];
+        setBooks(items);
+        setCurrentPage(result?.page ?? 0);
+        setTotalElements(result?.totalElements ?? items.length);
+        setHasNext(Boolean(result?.hasNext ?? !(result?.last ?? true)));
       } catch (err) {
-        if (err.name === 'AbortError') return;
+        if (err.name === 'AbortError' || seq !== requestSeqRef.current) return;
         setError(err.message || '');
       } finally {
-        if (!signal?.aborted) {
+        if (!signal?.aborted && seq === requestSeqRef.current) {
           setLoading(false);
         }
       }
     },
-    [queryKey],
+    [filterKey],
   );
+
+  const handleLoadMore = useCallback(async () => {
+    if (loading || loadingMore || !hasNext) return;
+
+    loadMoreAbortRef.current?.abort();
+    const controller = new AbortController();
+    loadMoreAbortRef.current = controller;
+
+    const seq = requestSeqRef.current;
+    const expectedFilterKey = filterKey;
+    const nextPage = currentPage + 1;
+
+    setLoadingMore(true);
+    setLoadMoreError(null);
+
+    try {
+      const result = await searchBooks(buildSearchFilters(expectedFilterKey, nextPage), {
+        signal: controller.signal,
+      });
+      if (
+        controller.signal.aborted ||
+        seq !== requestSeqRef.current ||
+        activeFilterKeyRef.current !== expectedFilterKey
+      ) {
+        return;
+      }
+      const nextItems = Array.isArray(result?.content) ? result.content : [];
+      setBooks((prev) => appendUniqueBooks(prev, nextItems));
+      setCurrentPage(result?.page ?? nextPage);
+      setTotalElements((prev) => result?.totalElements ?? prev);
+      setHasNext(Boolean(result?.hasNext ?? !(result?.last ?? true)));
+    } catch (err) {
+      if (err.name === 'AbortError' || seq !== requestSeqRef.current) return;
+      setLoadMoreError(err.message || '');
+    } finally {
+      if (loadMoreAbortRef.current === controller) {
+        loadMoreAbortRef.current = null;
+      }
+      if (!controller.signal.aborted && seq === requestSeqRef.current) {
+        setLoadingMore(false);
+      }
+    }
+  }, [loading, loadingMore, hasNext, filterKey, currentPage]);
 
   useEffect(() => {
     const controller = new AbortController();
     fetchResults(controller.signal);
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      loadMoreAbortRef.current?.abort();
+      loadMoreAbortRef.current = null;
+    };
   }, [fetchResults]);
 
   function updateParams(mutator) {
@@ -195,6 +317,17 @@ export default function CatalogPage() {
       onRemove: () =>
         updateParams((next) => {
           next.delete('q');
+          next.delete('page');
+        }),
+    });
+  }
+  if (author) {
+    activeChips.push({
+      key: `author-${author}`,
+      label: t('catalog.chipAuthor', { author }),
+      onRemove: () =>
+        updateParams((next) => {
+          next.delete('author');
           next.delete('page');
         }),
     });
@@ -277,9 +410,11 @@ export default function CatalogPage() {
       : categoryId
         ? categoryNameById.get(categoryId) ||
           t('catalog.chipCategory', { category: `#${categoryId}` })
-        : languages.length === 1
-          ? t('catalog.headingLanguage', { language: getLanguageLabel(languages[0]) })
-          : t('catalog.headingAll');
+        : author
+          ? author
+          : languages.length === 1
+            ? t('catalog.headingLanguage', { language: getLanguageLabel(languages[0]) })
+            : t('catalog.headingAll');
 
   const filterPanel = (
     <div className="bg-surface-container rounded-lg p-gutter-md flex flex-col gap-gutter-md">
@@ -420,6 +555,93 @@ export default function CatalogPage() {
         </button>
       </form>
 
+      <div className="h-px bg-outline-variant" />
+
+      {/* Author Filter */}
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-label-md text-on-surface">{t('catalog.authorHeading')}</h3>
+          {author && (
+            <button
+              type="button"
+              onClick={() =>
+                updateParams((next) => {
+                  next.delete('author');
+                  next.delete('page');
+                })
+              }
+              className="text-label-sm text-primary hover:underline"
+            >
+              {t('catalog.allAuthors')}
+            </button>
+          )}
+        </div>
+        <div className="relative">
+          <label htmlFor="author-filter-search" className="sr-only">
+            {t('catalog.authorSearchPlaceholder')}
+          </label>
+          <input
+            id="author-filter-search"
+            type="search"
+            value={authorSearch}
+            onChange={(e) => setAuthorSearch(e.target.value)}
+            placeholder={t('catalog.authorSearchPlaceholder')}
+            className="w-full px-2.5 py-1.5 rounded bg-surface border border-outline-variant text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+          />
+        </div>
+        <div className="flex flex-col gap-1 max-h-48 overflow-y-auto pe-1">
+          {authorsLoading && authors.length === 0 ? (
+            <p className="text-label-sm text-on-surface-variant px-1 py-1">
+              {t('common.loading')}
+            </p>
+          ) : authors.length === 0 ? (
+            <p className="text-label-sm text-on-surface-variant px-1 py-1">
+              {t('catalog.noAuthorsFound')}
+            </p>
+          ) : (
+            authors.map((entry, idx) => {
+              const name = getAuthorName(entry);
+              if (!name) return null;
+              const active = author.toLowerCase() === name.toLowerCase();
+              const key = (typeof entry === 'object' && entry?.id) || `${name}-${idx}`;
+              const count =
+                typeof entry === 'object'
+                  ? entry?.bookCount ?? entry?.count ?? null
+                  : null;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() =>
+                    updateParams((next) => {
+                      if (active) next.delete('author');
+                      else next.set('author', name);
+                      next.delete('page');
+                    })
+                  }
+                  className={`flex items-center justify-between gap-2 text-start text-body-md px-2 py-1 rounded transition-colors duration-120 ${
+                    active
+                      ? 'bg-primary text-on-primary font-medium'
+                      : 'text-on-surface-variant hover:bg-surface hover:text-primary'
+                  }`}
+                >
+                  <span className="truncate">{name}</span>
+                  {typeof count === 'number' && (
+                    <span
+                      className={`text-label-sm tabular-nums shrink-0 ${
+                        active ? 'text-on-primary/80' : 'text-on-surface-variant'
+                      }`}
+                    >
+                      {count}
+                    </span>
+                  )}
+                </button>
+              );
+            })
+          )}
+        </div>
+      </div>
+
       {/* Categories from API */}
       {categories.length > 0 && (
         <>
@@ -461,9 +683,6 @@ export default function CatalogPage() {
     </div>
   );
 
-  const prevPage = Math.max(data.page - 1, 0);
-  const nextPage = Math.min(data.page + 1, Math.max(data.totalPages - 1, 0));
-
   return (
     <div className="flex flex-col gap-gutter-lg">
       {/* Results Header */}
@@ -475,14 +694,14 @@ export default function CatalogPage() {
               ? t('catalog.loadingCount')
               : error !== null
                 ? t('catalog.errorCount')
-                : data.totalElements === 1
+                : totalElements === 1
                   ? t('catalog.showingCountOne', {
-                      shown: data.content.length,
-                      total: data.totalElements,
+                      shown: books.length,
+                      total: totalElements,
                     })
                   : t('catalog.showingCountOther', {
-                      shown: data.content.length,
-                      total: data.totalElements,
+                      shown: books.length,
+                      total: totalElements,
                     })}
           </p>
         </div>
@@ -575,7 +794,7 @@ export default function CatalogPage() {
             />
           )}
 
-          {!loading && error === null && data.content.length === 0 && (
+          {!loading && error === null && books.length === 0 && (
             <EmptyState
               title={t('catalog.emptyTitle')}
               description={t('catalog.emptyDesc')}
@@ -591,56 +810,30 @@ export default function CatalogPage() {
             />
           )}
 
-          {!loading && error === null && data.content.length > 0 && (
+          {!loading && error === null && books.length > 0 && (
             <>
               <div className="bg-surface-container rounded-lg p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md items-stretch">
-                {data.content.map((book) => (
+                {books.map((book) => (
                   <BookCard key={book.id} book={book} />
                 ))}
               </div>
 
-              {/* Pagination */}
-              {data.totalPages > 1 && (
-                <nav
-                  aria-label={t('catalog.paginationAria')}
-                  className="flex items-center justify-between gap-4 pt-2 flex-wrap"
-                >
-                  <p className="text-body-md text-on-surface-variant tabular-nums">
-                    {t('catalog.pageOf', {
-                      current: data.page + 1,
-                      total: data.totalPages,
-                    })}
-                  </p>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={data.page <= 0}
-                      onClick={() =>
-                        updateParams((next) => {
-                          next.set('page', String(prevPage));
-                        })
-                      }
-                      className="inline-flex items-center gap-1 px-3.5 py-2 rounded bg-surface border border-outline-variant text-label-md text-on-surface hover:bg-surface-container disabled:opacity-40 disabled:cursor-not-allowed transition-colors duration-120"
-                    >
-                      <ChevronLeft className="w-4 h-4 rtl:rotate-180" aria-hidden="true" />
-                      <span>{t('common.previous')}</span>
-                    </button>
-                    <button
-                      type="button"
-                      disabled={data.last || data.page + 1 >= data.totalPages}
-                      onClick={() =>
-                        updateParams((next) => {
-                          next.set('page', String(nextPage));
-                        })
-                      }
-                      className="inline-flex items-center gap-1 px-3.5 py-2 rounded bg-surface border border-outline-variant text-label-md text-on-surface hover:bg-surface-container disabled:opacity-40 disabled:cursor-not-allowed transition-colors duration-120"
-                    >
-                      <span>{t('common.next')}</span>
-                      <ChevronRight className="w-4 h-4 rtl:rotate-180" aria-hidden="true" />
-                    </button>
-                  </div>
-                </nav>
+              {loadMoreError !== null && (
+                <ErrorBanner
+                  title={t('catalog.errorTitle')}
+                  message={loadMoreError || t('catalog.errorMessage')}
+                  onRetry={handleLoadMore}
+                />
               )}
+
+              <LoadMoreBar
+                shownCount={books.length}
+                totalElements={totalElements}
+                hasNext={hasNext}
+                loadingMore={loadingMore}
+                onLoadMore={handleLoadMore}
+                t={t}
+              />
             </>
           )}
         </div>

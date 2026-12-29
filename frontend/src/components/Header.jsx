@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   ChevronDown,
   Heart,
+  Loader2,
   LogOut,
   Menu,
   Package,
@@ -12,13 +13,22 @@ import {
   User,
   X,
 } from 'lucide-react';
+import BookCover from './BookCover.jsx';
 import BrandLogo from './BrandLogo.jsx';
 import LanguageSwitcher from './LanguageSwitcher.jsx';
 import UtilityBar from './UtilityBar.jsx';
 import { useI18n } from '../context/I18nContext.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useCart } from '../context/CartContext.jsx';
-import { formatMad } from '../lib/format.js';
+import { getCategories, searchBooks } from '../lib/api.js';
+import {
+  formatCompactBadge,
+  formatMad,
+  getBookPath,
+  joinAuthors,
+} from '../lib/format.js';
+
+const KNOWN_FORMATS = new Set(['PAPERBACK', 'HARDCOVER', 'POCKET']);
 
 function getActiveUtilityKey(pathname, search) {
   const params = new URLSearchParams(search);
@@ -51,11 +61,29 @@ export default function Header() {
       : '';
 
   const [query, setQuery] = useState(urlQuery);
-  const [openMenu, setOpenMenu] = useState(null); // 'account' | 'basket' | null
+  const [searchFocused, setSearchFocused] = useState(false);
+  const [searchResults, setSearchResults] = useState([]);
+  const [searchLoading, setSearchLoading] = useState(false);
+  const [searchAttemptedQuery, setSearchAttemptedQuery] = useState('');
+  const [categories, setCategories] = useState([]);
+  const [openMenu, setOpenMenu] = useState(null); // null | 'account' | 'basket' | 'language' | 'cat:<slug>'
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const actionsRef = useRef(null);
+  const headerRef = useRef(null);
+  const searchWrapperRef = useRef(null);
   const activeUtilityKey = getActiveUtilityKey(location.pathname, location.search);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    getCategories({ signal: controller.signal })
+      .then((list) => {
+        if (!controller.signal.aborted) {
+          setCategories(Array.isArray(list) ? list : []);
+        }
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
     if (location.pathname === '/catalog') {
@@ -66,18 +94,60 @@ export default function Header() {
   useEffect(() => {
     setOpenMenu(null);
     setMobileMenuOpen(false);
+    setSearchFocused(false);
   }, [location.pathname, location.search]);
 
   useEffect(() => {
+    const trimmed = query.trim();
+    if (!searchFocused || trimmed.length < 2) {
+      setSearchResults([]);
+      setSearchLoading(false);
+      setSearchAttemptedQuery('');
+      return undefined;
+    }
+
+    const controller = new AbortController();
+    setSearchLoading(true);
+    const timer = window.setTimeout(async () => {
+      try {
+        const data = await searchBooks({ q: trimmed, size: 5 }, { signal: controller.signal });
+        if (!controller.signal.aborted) {
+          setSearchResults(Array.isArray(data?.content) ? data.content.slice(0, 5) : []);
+          setSearchAttemptedQuery(trimmed);
+        }
+      } catch (err) {
+        if (err.name === 'AbortError') return;
+        if (!controller.signal.aborted) {
+          setSearchResults([]);
+          setSearchAttemptedQuery(trimmed);
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setSearchLoading(false);
+        }
+      }
+    }, 250);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query, searchFocused]);
+
+  useEffect(() => {
     function handlePointerDown(event) {
-      if (actionsRef.current && !actionsRef.current.contains(event.target)) {
+      if (headerRef.current && !headerRef.current.contains(event.target)) {
         setOpenMenu(null);
+      }
+      if (searchWrapperRef.current && !searchWrapperRef.current.contains(event.target)) {
+        setSearchFocused(false);
       }
     }
     function handleKeyDown(event) {
       if (event.key === 'Escape') {
         setOpenMenu(null);
         setMobileMenuOpen(false);
+        setSearchFocused(false);
       }
     }
     document.addEventListener('mousedown', handlePointerDown);
@@ -96,8 +166,12 @@ export default function Header() {
     } else {
       navigate('/catalog');
     }
+    setSearchFocused(false);
     setMobileMenuOpen(false);
   }
+
+  const trimmedQuery = query.trim();
+  const showAutocomplete = searchFocused && trimmedQuery.length >= 2;
 
   function toggleMenu(name) {
     setOpenMenu((prev) => (prev === name ? null : name));
@@ -113,7 +187,7 @@ export default function Header() {
   const displayName = user?.fullName?.split(' ')[0] || t('header.myAccount');
 
   return (
-    <header className="sticky top-0 z-30 bg-surface border-b border-outline-variant">
+    <header ref={headerRef} className="sticky top-0 z-30 bg-[#111111] text-white shadow-sm">
       {/* Top Bar */}
       <div className="max-w-[1280px] mx-auto px-gutter-md lg:px-gutter-xl h-20 flex items-center justify-between gap-3 lg:gap-gutter-lg">
         <div className="flex items-center gap-3 shrink-0">
@@ -122,7 +196,7 @@ export default function Header() {
             onClick={() => setMobileMenuOpen((v) => !v)}
             aria-expanded={mobileMenuOpen}
             aria-label={t('nav.mobileMenuLabel')}
-            className="lg:hidden p-2 -ms-2 rounded text-on-surface hover:bg-surface-container transition-colors duration-120"
+            className="lg:hidden p-2 -ms-2 rounded text-white hover:bg-white/10 transition-colors duration-120"
           >
             {mobileMenuOpen ? (
               <X className="w-5 h-5" aria-hidden="true" />
@@ -132,46 +206,145 @@ export default function Header() {
           </button>
 
           <Link to="/" className="shrink-0 rounded py-1">
-            <BrandLogo />
+            <BrandLogo dark />
           </Link>
         </div>
 
-        {/* Desktop ISBN-first Search Bar */}
+        {/* Desktop ISBN-first Search Bar with Live Autocomplete */}
         <form
+          ref={searchWrapperRef}
           onSubmit={handleSearchSubmit}
           role="search"
-          className="flex-1 max-w-2xl hidden md:block"
+          className="relative flex-1 max-w-2xl hidden md:block"
         >
           <label htmlFor="header-search-input" className="sr-only">
             {t('header.searchLabel')}
           </label>
-          <div className="flex items-stretch">
+          <div className="flex items-stretch bg-white rounded overflow-hidden shadow-sm">
+            <span className="inline-flex items-center ps-3 text-on-surface-variant" aria-hidden="true">
+              <Search className="w-4 h-4" />
+            </span>
             <input
               id="header-search-input"
               type="search"
+              autoComplete="off"
+              aria-expanded={showAutocomplete}
+              aria-controls="header-search-autocomplete"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onFocus={() => {
+                setOpenMenu(null);
+                setSearchFocused(true);
+              }}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setSearchFocused(true);
+              }}
               placeholder={t('header.searchPlaceholder')}
-              className="flex-1 min-w-0 px-4 py-2.5 rounded-s bg-surface border border-outline-variant border-e-0 text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              className="flex-1 min-w-0 px-3 py-2.5 bg-transparent border-0 text-body-md text-on-surface placeholder:text-on-surface-variant focus:outline-none"
             />
             <button
               type="submit"
-              className="px-6 rounded-e bg-primary hover:bg-primary-hover text-on-primary text-label-lg inline-flex items-center justify-center transition-colors duration-120 shrink-0"
+              className="px-6 bg-primary hover:bg-primary-hover text-on-primary text-label-lg inline-flex items-center justify-center transition-colors duration-120 shrink-0"
             >
               {t('header.searchSubmit')}
             </button>
           </div>
+
+          {showAutocomplete && (
+            <div
+              id="header-search-autocomplete"
+              className="absolute inset-x-0 top-full mt-2 rounded-lg bg-surface border border-outline-variant shadow-lg z-50 overflow-hidden"
+            >
+              {searchLoading ? (
+                <div className="px-4 py-3.5 flex items-center gap-2 text-body-md text-on-surface-variant">
+                  <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+                  <span>{t('header.autocompleteLoading')}</span>
+                </div>
+              ) : searchResults.length === 0 && searchAttemptedQuery === trimmedQuery ? (
+                <p className="px-4 py-3.5 text-body-md text-on-surface-variant">
+                  {t('header.autocompleteNoResults')}
+                </p>
+              ) : searchResults.length > 0 ? (
+                <ul className="divide-y divide-outline-variant">
+                  {searchResults.map((book) => {
+                    const authorLabel = joinAuthors(book.authors, t('common.unknownAuthor'));
+                    const formatKey = String(book.format || '').toUpperCase();
+                    const formatBadge = book.format
+                      ? KNOWN_FORMATS.has(formatKey)
+                        ? t(`format.short.${formatKey}`)
+                        : formatCompactBadge(book.format)
+                      : '';
+                    return (
+                      <li key={book.id}>
+                        <Link
+                          to={getBookPath(book)}
+                          onClick={() => setSearchFocused(false)}
+                          className="flex items-center gap-3 px-4 py-2.5 hover:bg-surface-container transition-colors duration-120"
+                        >
+                          <div className="w-9 h-12 rounded-sm overflow-hidden bg-surface-container shrink-0">
+                            <BookCover
+                              src={book.coverImageUrl}
+                              alt={book.title}
+                              title={book.title}
+                              author={authorLabel}
+                              language={book.language}
+                              placeholderCompact
+                            />
+                          </div>
+                          <div className="flex-1 min-w-0 text-start">
+                            <p className="text-body-md font-medium text-on-surface truncate">
+                              {book.title}
+                            </p>
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span className="text-label-sm text-on-surface-variant truncate">
+                                {authorLabel}
+                              </span>
+                              {formatBadge && (
+                                <span className="px-1.5 py-0.5 rounded bg-surface-container text-[11px] font-semibold text-on-surface-variant shrink-0">
+                                  {formatBadge}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                          <span
+                            className="text-label-lg text-on-surface tabular-nums font-semibold shrink-0"
+                            dir="ltr"
+                          >
+                            {formatMad(book.priceMad)}
+                          </span>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : null}
+
+              <Link
+                to={`/catalog?q=${encodeURIComponent(trimmedQuery)}`}
+                onClick={() => setSearchFocused(false)}
+                className="flex items-center justify-between gap-2 px-4 py-2.5 bg-surface-container hover:bg-surface-variant text-label-md text-primary border-t border-outline-variant transition-colors duration-120"
+              >
+                <span className="truncate">
+                  {t('header.autocompleteSeeAll', { query: trimmedQuery })}
+                </span>
+                <Search className="w-4 h-4 shrink-0" aria-hidden="true" />
+              </Link>
+            </div>
+          )}
         </form>
 
         {/* Language Switcher + Account & Basket Dropdowns */}
         <div
-          ref={actionsRef}
           className="flex items-center gap-2 sm:gap-gutter-md shrink-0 relative"
         >
           <LanguageSwitcher
+            dark
             locale={locale}
             onChange={setLocale}
             languages={languages}
+            open={openMenu === 'language'}
+            onToggle={() => toggleMenu('language')}
+            onClose={() => setOpenMenu((prev) => (prev === 'language' ? null : prev))}
           />
 
           <div className="relative">
@@ -180,7 +353,7 @@ export default function Header() {
               onClick={() => toggleMenu('account')}
               aria-expanded={openMenu === 'account'}
               aria-controls="account-dropdown"
-              className="inline-flex items-center gap-1.5 text-label-md text-on-surface hover:text-primary transition-colors duration-120 py-1.5 px-1"
+              className="inline-flex items-center gap-1.5 text-label-md text-white hover:text-primary-container transition-colors duration-120 py-1.5 px-2 rounded hover:bg-white/10"
             >
               <User className="w-5 h-5" aria-hidden="true" />
               <span className="hidden sm:inline max-w-[110px] truncate">
@@ -289,20 +462,18 @@ export default function Header() {
               onClick={() => toggleMenu('basket')}
               aria-expanded={openMenu === 'basket'}
               aria-controls="basket-dropdown"
-              className="inline-flex items-center gap-2 text-label-md text-on-surface hover:text-primary transition-colors duration-120 py-1.5 px-1"
+              className="relative inline-flex items-center gap-2 text-label-md bg-primary hover:bg-primary-hover text-white transition-colors duration-120 py-2 px-3.5 rounded font-semibold"
             >
-              <span className="relative inline-flex items-center justify-center">
-                <ShoppingCart className="w-[22px] h-[22px]" aria-hidden="true" />
-                {isAuthenticated && totalItems > 0 && (
-                  <span
-                    className="absolute -top-2 -end-2.5 min-w-[18px] h-[18px] px-1 rounded-full bg-primary text-on-primary text-[11px] font-bold flex items-center justify-center tabular-nums"
-                    aria-label={String(totalItems)}
-                  >
-                    {totalItems > 99 ? '99+' : totalItems}
-                  </span>
-                )}
-              </span>
+              <ShoppingCart className="w-[18px] h-[18px]" aria-hidden="true" />
               <span className="hidden sm:inline">{t('header.basket')}</span>
+              {isAuthenticated && totalItems > 0 && (
+                <span
+                  className="absolute -top-2 -end-2 min-w-[20px] h-[20px] px-1 rounded-full bg-white text-primary text-[11px] font-bold flex items-center justify-center tabular-nums shadow"
+                  aria-label={String(totalItems)}
+                >
+                  {totalItems > 99 ? '99+' : totalItems}
+                </span>
+              )}
             </button>
 
             {openMenu === 'basket' && (
@@ -461,8 +632,15 @@ export default function Header() {
         </div>
       )}
 
-      {/* Slim Left-Only Black Utility Bar */}
-      <UtilityBar activeKey={activeUtilityKey} t={t} />
+      {/* Slim Black Category Mega-Menu Bar */}
+      <UtilityBar
+        categories={categories}
+        activeKey={activeUtilityKey}
+        openKey={openMenu?.startsWith('cat:') ? openMenu.slice(4) : null}
+        onToggleMenu={(slug) => toggleMenu(`cat:${slug}`)}
+        onCloseMenu={() => setOpenMenu(null)}
+        t={t}
+      />
     </header>
   );
 }

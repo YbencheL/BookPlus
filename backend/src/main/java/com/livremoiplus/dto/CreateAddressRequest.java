@@ -20,6 +20,12 @@ public record CreateAddressRequest(
         @Size(max = 100, message = "city must not exceed 100 characters")
         String city,
 
+        @Size(max = 100, message = "region must not exceed 100 characters")
+        String region,
+
+        @Size(max = 20, message = "zipCode must not exceed 20 characters")
+        String zipCode,
+
         @NotBlank(message = "addressLine is required")
         @Size(max = 500, message = "addressLine must not exceed 500 characters")
         String addressLine,

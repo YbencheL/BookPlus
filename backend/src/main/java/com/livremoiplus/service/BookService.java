@@ -1,5 +1,6 @@
 package com.livremoiplus.service;
 
+import com.livremoiplus.client.ExternalLibraryClient;
 import com.livremoiplus.client.IsbnUtils;
 import com.livremoiplus.dto.AuthorSummaryDto;
 import com.livremoiplus.dto.BookDetailDto;
@@ -7,6 +8,7 @@ import com.livremoiplus.dto.BookImageDto;
 import com.livremoiplus.dto.BookSummaryDto;
 import com.livremoiplus.dto.CategoryDto;
 import com.livremoiplus.dto.CreateBookRequest;
+import com.livremoiplus.dto.ExternalBookData;
 import com.livremoiplus.dto.PagedResponse;
 import com.livremoiplus.dto.UpdateBookRequest;
 import com.livremoiplus.entity.Author;
@@ -34,24 +36,35 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class BookService {
 
     private static final int MAX_PAGE_SIZE = 100;
+    private static final int MAX_EXTERNAL_SEARCH_LIMIT = 50;
+    private static final int LIVE_SEARCH_MIN_LOCAL_RESULTS = 12;
+    private static final int LIVE_SEARCH_EXTERNAL_LIMIT = 20;
+    private static final String DEFAULT_LIVE_CATEGORY_SLUG = "literature-fiction";
+    private static final BookFormat[] DEFAULT_FORMATS = {
+            BookFormat.PAPERBACK, BookFormat.HARDCOVER, BookFormat.POCKET
+    };
 
     private final BookRepository bookRepository;
     private final AuthorRepository authorRepository;
     private final CategoryRepository categoryRepository;
+    private final ExternalLibraryClient externalLibraryClient;
+    private final TransactionTemplate transactionTemplate;
 
-    @Transactional(readOnly = true)
     public PagedResponse<BookSummaryDto> searchBooks(
             String q,
             List<BookLanguage> languages,
@@ -65,39 +78,299 @@ public class BookService {
             int page,
             int size
     ) {
+        return searchBooks(
+                q, languages, formats, categoryId, categorySlug, null, minPrice, maxPrice, inStockOnly, sort, page, size
+        );
+    }
+
+    public PagedResponse<BookSummaryDto> searchBooks(
+            String q,
+            List<BookLanguage> languages,
+            List<BookFormat> formats,
+            Long categoryId,
+            String categorySlug,
+            String author,
+            BigDecimal minPrice,
+            BigDecimal maxPrice,
+            Boolean inStockOnly,
+            String sort,
+            int page,
+            int size
+    ) {
         if (minPrice != null && maxPrice != null && minPrice.compareTo(maxPrice) > 0) {
             throw new BadRequestException("minPrice must not exceed maxPrice");
         }
 
         int safePage = Math.max(page, 0);
         int safeSize = Math.min(Math.max(size, 1), MAX_PAGE_SIZE);
-        Sort resolvedSort = resolveSort(sort);
+        String normalizedSort = normalizeSort(sort);
+        boolean hasQuery = q != null && !q.isBlank();
+        String trimmedQuery = hasQuery ? q.trim() : null;
+        String trimmedAuthor = (author != null && !author.isBlank()) ? author.trim() : null;
+        boolean rankByRelevance = hasQuery && ("relevance".equals(normalizedSort) || "newest".equals(normalizedSort));
+        Sort resolvedSort = rankByRelevance ? Sort.unsorted() : resolveSort(normalizedSort);
 
         Specification<Book> spec = BookSpecifications.filterBooks(
-                q, languages, formats, categoryId, categorySlug, minPrice, maxPrice, inStockOnly
+                trimmedQuery, languages, formats, categoryId, categorySlug, trimmedAuthor,
+                minPrice, maxPrice, inStockOnly, rankByRelevance
         );
+        PageRequest pageable = PageRequest.of(safePage, safeSize, resolvedSort);
 
-        Page<BookSummaryDto> resultPage = bookRepository
-                .findAll(spec, PageRequest.of(safePage, safeSize, resolvedSort))
-                .map(BookService::toSummaryDto);
+        PagedResponse<BookSummaryDto> initialResult = executeLocalSearch(spec, pageable);
 
-        return PagedResponse.from(resultPage);
+        if (shouldEnrichLiveSearch(trimmedQuery, safePage, initialResult.totalElements())) {
+            BookLanguage targetLang = (languages != null && languages.size() == 1) ? languages.getFirst() : null;
+            int cachedCount = enrichFromOpenLibrary(trimmedQuery, targetLang, categorySlug);
+            if (cachedCount > 0) {
+                return executeLocalSearch(spec, pageable);
+            }
+        }
+
+        return initialResult;
     }
 
-    @Transactional(readOnly = true)
+    private PagedResponse<BookSummaryDto> executeLocalSearch(Specification<Book> spec, PageRequest pageable) {
+        return transactionTemplate.execute(status -> {
+            Page<BookSummaryDto> resultPage = bookRepository
+                    .findAll(spec, pageable)
+                    .map(BookService::toSummaryDto);
+            return PagedResponse.from(resultPage);
+        });
+    }
+
+    private boolean shouldEnrichLiveSearch(String trimmedQuery, int safePage, long localTotal) {
+        if (trimmedQuery == null || trimmedQuery.length() < 2 || safePage != 0 || localTotal >= LIVE_SEARCH_MIN_LOCAL_RESULTS) {
+            return false;
+        }
+        String stripped = trimmedQuery.replaceAll("[\\s-]+", "").toUpperCase(Locale.ROOT);
+        boolean isExactIsbn = stripped.matches("^[0-9]{9}[0-9X]$") || stripped.matches("^[0-9]{13}$");
+        return !(isExactIsbn && localTotal > 0);
+    }
+
+    private int enrichFromOpenLibrary(String query, BookLanguage targetLang, String categorySlug) {
+        List<ExternalBookData> candidates;
+        try {
+            candidates = externalLibraryClient.searchBooks(query, targetLang, LIVE_SEARCH_EXTERNAL_LIMIT);
+        } catch (Exception ex) {
+            log.warn("On-demand Open Library search failed for '{}': {}", query, ex.getMessage());
+            return 0;
+        }
+
+        if (candidates == null || candidates.isEmpty()) {
+            return 0;
+        }
+
+        BookLanguage saveLanguage = targetLang != null ? targetLang : BookLanguage.EN;
+        String resolvedCategorySlug = (categorySlug != null && !categorySlug.isBlank())
+                ? categorySlug.trim().toLowerCase(Locale.ROOT)
+                : DEFAULT_LIVE_CATEGORY_SLUG;
+
+        int savedCount = 0;
+        for (ExternalBookData candidate : candidates) {
+            if (!ExternalLibraryClient.isCleanBookData(candidate, targetLang)) {
+                continue;
+            }
+            try {
+                if (cacheExternalBookIfNew(candidate, saveLanguage, resolvedCategorySlug)) {
+                    savedCount++;
+                }
+            } catch (Exception ex) {
+                log.warn("Failed to cache live Open Library book '{}': {}", candidate.title(), ex.getMessage());
+            }
+        }
+        return savedCount;
+    }
+
+    boolean cacheExternalBookIfNew(ExternalBookData data, BookLanguage language, String categorySlug) {
+        String isbn13 = normalizeBlank(data.isbn13());
+        String isbn10 = normalizeBlank(data.isbn10());
+        String openLibraryKey = truncate(normalizeBlank(data.openLibraryKey()), 100);
+
+        if (isExternalDuplicate(isbn13, isbn10, openLibraryKey)) {
+            return false;
+        }
+
+        Boolean saved = transactionTemplate.execute(status -> {
+            if (isExternalDuplicate(isbn13, isbn10, openLibraryKey)) {
+                return Boolean.FALSE;
+            }
+
+            Book book = buildBookFromExternalData(data, language, resolveAuthors(data.authors()));
+            Category category = categoryRepository.findBySlug(categorySlug)
+                    .or(() -> categoryRepository.findBySlug(DEFAULT_LIVE_CATEGORY_SLUG))
+                    .orElse(null);
+            if (category != null) {
+                book.getCategories().add(category);
+            }
+
+            bookRepository.save(book);
+            return Boolean.TRUE;
+        });
+        return Boolean.TRUE.equals(saved);
+    }
+
+    public static Book buildBookFromExternalData(
+            ExternalBookData data, BookLanguage language, Set<Author> authors
+    ) {
+        String isbn13 = normalizeBlank(data.isbn13());
+        String isbn10 = normalizeBlank(data.isbn10());
+        String openLibraryKey = truncate(normalizeBlank(data.openLibraryKey()), 100);
+        String title = truncate(data.title().trim(), 500);
+        int seedHash = (openLibraryKey != null ? openLibraryKey : title).hashCode() & Integer.MAX_VALUE;
+        BigDecimal priceMad = BigDecimal.valueOf(79L + (seedHash % 15) * 10L);
+        int stockQuantity = 5 + (seedHash % 21);
+        BookFormat format = DEFAULT_FORMATS[seedHash % DEFAULT_FORMATS.length];
+        Integer year = data.publicationYear() != null && data.publicationYear() > 0 ? data.publicationYear() : null;
+        Integer pages = data.pageCount() != null && data.pageCount() > 0 ? data.pageCount() : null;
+        String coverUrl = truncate(normalizeBlank(data.coverImageUrl()), 1000);
+
+        Book book = Book.builder()
+                .isbn10(isbn10)
+                .isbn13(isbn13)
+                .openLibraryKey(openLibraryKey)
+                .title(title)
+                .synopsis(normalizeBlank(data.synopsis()))
+                .language(language != null ? language : BookLanguage.EN)
+                .format(format)
+                .pageCount(pages)
+                .publisher(truncate(normalizeBlank(data.publisher()), 255))
+                .publicationYear(year)
+                .priceMad(priceMad)
+                .stockQuantity(stockQuantity)
+                .coverImageUrl(coverUrl)
+                .authors(authors != null ? authors : new LinkedHashSet<>())
+                .build();
+
+        if (coverUrl != null) {
+            book.addImage(BookImage.builder()
+                    .imageUrl(coverUrl)
+                    .imageType(BookImageType.FRONT)
+                    .displayOrder(0)
+                    .build());
+        }
+        return book;
+    }
+
+    private boolean isExternalDuplicate(String isbn13, String isbn10, String openLibraryKey) {
+        if (isbn13 != null && bookRepository.existsByIsbn13(isbn13)) {
+            return true;
+        }
+        if (isbn10 != null && bookRepository.existsByIsbn10(isbn10)) {
+            return true;
+        }
+        return openLibraryKey != null && bookRepository.existsByOpenLibraryKey(openLibraryKey);
+    }
+
+    private static String truncate(String value, int maxLength) {
+        if (value == null || value.length() <= maxLength) {
+            return value;
+        }
+        return value.substring(0, maxLength);
+    }
+
+    public List<ExternalBookData> searchExternalBooks(String q, int limit) {
+        if (q == null || q.isBlank()) {
+            throw new BadRequestException("Search query 'q' must not be blank");
+        }
+        int safeLimit = Math.min(Math.max(limit, 1), MAX_EXTERNAL_SEARCH_LIMIT);
+        return externalLibraryClient.searchBooks(q.trim(), safeLimit);
+    }
+
+    private record BookLookupResult(BookDetailDto dto, String openLibraryKey) {
+    }
+
     public BookDetailDto getBookById(Long id) {
-        Book book = findActiveBookOrThrow(id);
-        return toDetailDto(book);
+        BookLookupResult loaded = transactionTemplate.execute(status -> {
+            Book book = findActiveBookOrThrow(id);
+            return new BookLookupResult(toDetailDto(book), book.getOpenLibraryKey());
+        });
+        return enrichMissingMetadataIfNeeded(loaded);
     }
 
-    @Transactional(readOnly = true)
     public BookDetailDto getBookByIsbn(String rawIsbn) {
         String normalizedIsbn = IsbnUtils.normalizeAndValidate(rawIsbn);
-        Book book = (IsbnUtils.isIsbn13(normalizedIsbn)
-                ? bookRepository.findByIsbn13AndDeletedAtIsNull(normalizedIsbn)
-                : bookRepository.findByIsbn10AndDeletedAtIsNull(normalizedIsbn))
-                .orElseThrow(() -> new ResourceNotFoundException("Book not found for ISBN: " + normalizedIsbn));
-        return toDetailDto(book);
+        BookLookupResult loaded = transactionTemplate.execute(status -> {
+            Book book = (IsbnUtils.isIsbn13(normalizedIsbn)
+                    ? bookRepository.findByIsbn13AndDeletedAtIsNull(normalizedIsbn)
+                    : bookRepository.findByIsbn10AndDeletedAtIsNull(normalizedIsbn))
+                    .orElseThrow(() -> new ResourceNotFoundException("Book not found for ISBN: " + normalizedIsbn));
+            return new BookLookupResult(toDetailDto(book), book.getOpenLibraryKey());
+        });
+        return enrichMissingMetadataIfNeeded(loaded);
+    }
+
+    private BookDetailDto enrichMissingMetadataIfNeeded(BookLookupResult loaded) {
+        BookDetailDto dto = loaded.dto();
+        boolean missingSynopsis = dto.synopsis() == null || dto.synopsis().isBlank();
+        boolean missingCover = dto.coverImageUrl() == null || dto.coverImageUrl().isBlank();
+        if (!missingSynopsis && !missingCover) {
+            return dto;
+        }
+
+        String fetchedSynopsis = null;
+        if (missingSynopsis) {
+            try {
+                fetchedSynopsis = externalLibraryClient.fetchSynopsis(
+                        loaded.openLibraryKey(), dto.isbn13(), dto.isbn10(), dto.title(), dto.language()
+                ).orElse(null);
+            } catch (Exception ex) {
+                log.warn("Lazy synopsis enrichment failed for book {}: {}", dto.id(), ex.getMessage());
+            }
+        }
+
+        String fetchedCover = null;
+        if (missingCover) {
+            String firstAuthor = (dto.authors() != null && !dto.authors().isEmpty())
+                    ? dto.authors().getFirst().name()
+                    : null;
+            try {
+                fetchedCover = externalLibraryClient.fetchCoverImageUrl(
+                        loaded.openLibraryKey(), dto.isbn13(), dto.isbn10(), dto.title(), firstAuthor
+                ).orElse(null);
+            } catch (Exception ex) {
+                log.warn("Lazy cover enrichment failed for book {}: {}", dto.id(), ex.getMessage());
+            }
+        }
+
+        String finalSynopsis = normalizeBlank(fetchedSynopsis);
+        String finalCover = normalizeBlank(fetchedCover);
+        if (finalSynopsis == null && finalCover == null) {
+            return dto;
+        }
+
+        try {
+            return transactionTemplate.execute(status -> {
+                Book book = bookRepository.findByIdAndDeletedAtIsNull(dto.id()).orElse(null);
+                if (book == null) {
+                    return dto;
+                }
+                boolean changed = false;
+                if (finalSynopsis != null && (book.getSynopsis() == null || book.getSynopsis().isBlank())) {
+                    book.setSynopsis(finalSynopsis);
+                    changed = true;
+                }
+                if (finalCover != null && (book.getCoverImageUrl() == null || book.getCoverImageUrl().isBlank())) {
+                    book.setCoverImageUrl(finalCover);
+                    boolean hasFrontImage = book.getImages().stream()
+                            .anyMatch(img -> img.getImageType() == BookImageType.FRONT);
+                    if (!hasFrontImage) {
+                        book.addImage(BookImage.builder()
+                                .imageUrl(finalCover)
+                                .imageType(BookImageType.FRONT)
+                                .displayOrder(0)
+                                .build());
+                    }
+                    changed = true;
+                }
+                if (changed) {
+                    book = bookRepository.save(book);
+                }
+                return toDetailDto(book);
+            });
+        } catch (Exception ex) {
+            log.warn("Failed to persist enriched metadata for book {}: {}", dto.id(), ex.getMessage());
+            return dto;
+        }
     }
 
     @Transactional
@@ -267,16 +540,26 @@ public class BookService {
         return ordered;
     }
 
-    private static Sort resolveSort(String sort) {
+    private static String normalizeSort(String sort) {
         if (sort == null || sort.isBlank()) {
-            return Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"));
+            return "newest";
         }
-        return switch (sort.trim().toLowerCase(Locale.ROOT)) {
+        String normalized = sort.trim().toLowerCase(Locale.ROOT);
+        return switch (normalized) {
+            case "price_asc", "price_desc", "newest", "relevance" -> normalized;
+            default -> throw new BadRequestException(
+                    "Invalid sort parameter '" + sort + "'. Allowed values: price_asc, price_desc, newest, relevance"
+            );
+        };
+    }
+
+    private static Sort resolveSort(String normalizedSort) {
+        return switch (normalizedSort) {
             case "price_asc" -> Sort.by(Sort.Order.asc("priceMad"), Sort.Order.asc("id"));
             case "price_desc" -> Sort.by(Sort.Order.desc("priceMad"), Sort.Order.desc("id"));
-            case "newest" -> Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"));
+            case "newest", "relevance" -> Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"));
             default -> throw new BadRequestException(
-                    "Invalid sort parameter '" + sort + "'. Allowed values: price_asc, price_desc, newest"
+                    "Invalid sort parameter '" + normalizedSort + "'. Allowed values: price_asc, price_desc, newest, relevance"
             );
         };
     }

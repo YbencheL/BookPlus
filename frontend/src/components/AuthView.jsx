@@ -42,6 +42,9 @@ export default function AuthView({
   submitting = false,
   error = null,
   fieldErrors = null,
+  googleEnabled = false,
+  googleButtonRef = null,
+  googleLoading = false,
   t,
 }) {
   const [showPassword, setShowPassword] = useState(false);
@@ -55,10 +58,10 @@ export default function AuthView({
 
   function inputClass(name, extra = '') {
     const hasError = Boolean(getFieldError(name));
-    return `w-full px-3.5 py-2.5 rounded bg-surface border text-body-md text-on-surface placeholder:text-on-surface-variant/70 text-start transition-colors duration-120 focus:outline-none focus:ring-1 ${
+    return `w-full px-3.5 py-2.5 rounded border text-body-md text-on-surface placeholder:text-on-surface-variant/70 text-start transition-colors duration-120 focus:outline-none focus:ring-1 ${
       hasError
-        ? 'border-error focus:border-error focus:ring-error'
-        : 'border-outline-variant focus:border-primary focus:ring-primary'
+        ? 'border-error ring-1 ring-error/30 bg-primary-container/20 focus:border-error focus:ring-error/40'
+        : 'bg-surface border-outline-variant focus:border-primary focus:ring-primary'
     } ${extra}`;
   }
 
@@ -326,8 +329,13 @@ export default function AuthView({
                 className={inputClass('email')}
               />
               {getFieldError('email') && (
-                <p id="auth-email-error" role="alert" className="text-label-sm text-error text-start">
-                  {getFieldError('email')}
+                <p
+                  id="auth-email-error"
+                  role="alert"
+                  className="text-label-sm font-medium text-error text-start inline-flex items-start gap-1.5"
+                >
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>{getFieldError('email')}</span>
                 </p>
               )}
             </div>
@@ -517,6 +525,36 @@ export default function AuthView({
               </span>
             </button>
           </form>
+
+          {/* Google OAuth Sign-In */}
+          {googleEnabled && (
+            <div className="flex flex-col gap-3.5">
+              <div className="flex items-center gap-3" role="separator">
+                <div className="flex-1 h-px bg-outline-variant" />
+                <span className="text-label-sm font-medium text-on-surface-variant uppercase tracking-wide shrink-0">
+                  {t('auth.orDivider')}
+                </span>
+                <div className="flex-1 h-px bg-outline-variant" />
+              </div>
+
+              <div className="relative flex items-center justify-center min-h-[44px] w-full rounded-md">
+                <div
+                  ref={googleButtonRef}
+                  className="w-full flex items-center justify-center [&>iframe]:max-w-full"
+                />
+                {googleLoading && (
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    className="absolute inset-0 rounded-md bg-surface/85 backdrop-blur-[1px] border border-outline-variant flex items-center justify-center gap-2 text-label-md text-on-surface"
+                  >
+                    <Loader2 className="w-4 h-4 animate-spin text-primary shrink-0" aria-hidden="true" />
+                    <span>{t('auth.googleLoading')}</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
 
           {/* Mode Switch Footer */}
           <div className="pt-4 border-t border-outline-variant text-center">

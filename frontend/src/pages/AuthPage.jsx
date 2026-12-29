@@ -1,10 +1,59 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import AuthView from '../components/AuthView.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useI18n } from '../context/I18nContext.jsx';
+import { isValidEmail, normalizeEmail } from '../lib/validation.js';
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const GOOGLE_GSI_SRC = 'https://accounts.google.com/gsi/client';
+let gsiScriptPromise = null;
+let initializedGoogleClientId = null;
+let activeGoogleCredentialHandler = null;
+
+function loadGoogleIdentityScript() {
+  if (typeof window === 'undefined' || typeof document === 'undefined') {
+    return Promise.reject(new Error('Google Identity Services requires a browser environment.'));
+  }
+  if (window.google?.accounts?.id) {
+    return Promise.resolve(window.google);
+  }
+  if (gsiScriptPromise) {
+    return gsiScriptPromise;
+  }
+
+  gsiScriptPromise = new Promise((resolve, reject) => {
+    const existing = document.querySelector(`script[src="${GOOGLE_GSI_SRC}"]`);
+    if (existing) {
+      if (window.google?.accounts?.id) {
+        resolve(window.google);
+        return;
+      }
+      existing.addEventListener('load', () => resolve(window.google), { once: true });
+      existing.addEventListener(
+        'error',
+        () => {
+          gsiScriptPromise = null;
+          reject(new Error('Failed to load Google Identity Services.'));
+        },
+        { once: true },
+      );
+      return;
+    }
+
+    const script = document.createElement('script');
+    script.src = GOOGLE_GSI_SRC;
+    script.async = true;
+    script.defer = true;
+    script.onload = () => resolve(window.google);
+    script.onerror = () => {
+      gsiScriptPromise = null;
+      reject(new Error('Failed to load Google Identity Services.'));
+    };
+    document.head.appendChild(script);
+  });
+
+  return gsiScriptPromise;
+}
 
 function createInitialForm(locale) {
   const preferredLanguage = ['EN', 'FR', 'AR'].includes(locale?.toUpperCase())
@@ -41,15 +90,15 @@ function getRedirectTarget(from) {
 
 function validateForm(mode, form, t) {
   const errors = {};
-  const email = form.email.trim();
+  const email = normalizeEmail(form.email);
   const password = form.password;
 
   if (!email) {
     errors.email = t('auth.errors.emailRequired');
   } else if (email.length > 255) {
     errors.email = t('auth.errors.emailMax');
-  } else if (!EMAIL_PATTERN.test(email)) {
-    errors.email = t('auth.errors.emailInvalid');
+  } else if (!isValidEmail(email)) {
+    errors.email = t('auth.invalidEmail');
   }
 
   if (!password) {
@@ -93,7 +142,7 @@ function mapBackendFieldErrors(fieldErrors, t) {
     email: (msg) => {
       if (/required/i.test(msg)) return t('auth.errors.emailRequired');
       if (/exceed/i.test(msg)) return t('auth.errors.emailMax');
-      return t('auth.errors.emailInvalid');
+      return t('auth.invalidEmail');
     },
     password: (msg) => {
       if (/required/i.test(msg)) return t('auth.errors.passwordRequired');
@@ -116,18 +165,98 @@ export default function AuthPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { isAuthenticated, loading: authLoading, login, register } = useAuth();
+  const { isAuthenticated, loading: authLoading, login, register, loginWithGoogle } = useAuth();
   const { locale, t } = useI18n();
+
+  const googleClientId = String(import.meta.env.VITE_GOOGLE_CLIENT_ID || '').trim();
+  const googleEnabled = Boolean(googleClientId);
+  const googleButtonRef = useRef(null);
 
   const mode = searchParams.get('tab') === 'register' ? 'register' : 'login';
   const redirectTarget = getRedirectTarget(location.state?.from);
 
   const [form, setForm] = useState(() => createInitialForm(locale));
   const [submitting, setSubmitting] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
 
-  if (!authLoading && isAuthenticated && !submitting) {
+  const handleGoogleCredential = useCallback(
+    async (response) => {
+      const idToken = response?.credential;
+      if (!idToken) {
+        setError(t('auth.googleError'));
+        return;
+      }
+
+      setError('');
+      setFieldErrors({});
+      setGoogleLoading(true);
+      try {
+        await loginWithGoogle(idToken);
+        navigate(redirectTarget, { replace: true });
+      } catch (err) {
+        if (err.status === 0) {
+          setError(t('auth.errors.networkError'));
+        } else {
+          setError(err.message || t('auth.googleError'));
+        }
+      } finally {
+        setGoogleLoading(false);
+      }
+    },
+    [loginWithGoogle, navigate, redirectTarget, t],
+  );
+
+  useEffect(() => {
+    activeGoogleCredentialHandler = handleGoogleCredential;
+    return () => {
+      if (activeGoogleCredentialHandler === handleGoogleCredential) {
+        activeGoogleCredentialHandler = null;
+      }
+    };
+  }, [handleGoogleCredential]);
+
+  useEffect(() => {
+    if (!googleEnabled || authLoading || isAuthenticated) {
+      return undefined;
+    }
+
+    let cancelled = false;
+    loadGoogleIdentityScript()
+      .then((google) => {
+        if (cancelled || !google?.accounts?.id) return;
+        const container = googleButtonRef.current;
+        if (!container) return;
+
+        if (initializedGoogleClientId !== googleClientId) {
+          google.accounts.id.initialize({
+            client_id: googleClientId,
+            callback: (res) => activeGoogleCredentialHandler?.(res),
+          });
+          initializedGoogleClientId = googleClientId;
+        }
+
+        container.innerHTML = '';
+        google.accounts.id.renderButton(container, {
+          theme: 'outline',
+          size: 'large',
+          width: Math.min(Math.max(container.offsetWidth || 360, 220), 400),
+          text: mode === 'register' ? 'signup_with' : 'signin_with',
+        });
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setError((prev) => prev || t('auth.googleError'));
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [googleEnabled, googleClientId, authLoading, isAuthenticated, mode, t]);
+
+  if (!authLoading && isAuthenticated && !submitting && !googleLoading) {
     return <Navigate to={redirectTarget} replace />;
   }
 
@@ -172,10 +301,11 @@ export default function AuthPage() {
 
     setSubmitting(true);
     try {
+      const normalizedEmail = normalizeEmail(form.email);
       if (mode === 'register') {
         await register({
           fullName: form.fullName.trim(),
-          email: form.email.trim(),
+          email: normalizedEmail,
           password: form.password,
           phone: form.phone.trim() || null,
           city: form.city.trim() || null,
@@ -183,7 +313,7 @@ export default function AuthPage() {
         });
       } else {
         await login({
-          email: form.email.trim(),
+          email: normalizedEmail,
           password: form.password,
         });
       }
@@ -220,6 +350,9 @@ export default function AuthPage() {
       submitting={submitting}
       error={error}
       fieldErrors={fieldErrors}
+      googleEnabled={googleEnabled}
+      googleButtonRef={googleButtonRef}
+      googleLoading={googleLoading}
       t={t}
     />
   );
