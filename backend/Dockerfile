@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 FROM eclipse-temurin:27-jdk AS build
 WORKDIR /app
 
@@ -5,10 +6,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends unzip && rm -rf
 
 COPY mvnw pom.xml ./
 COPY .mvn .mvn
-RUN chmod +x mvnw && ./mvnw -B -q dependency:go-offline
-
 COPY src src
-RUN ./mvnw -B clean package -DskipTests
+
+RUN --mount=type=cache,target=/root/.m2 \
+    chmod +x mvnw && \
+    ./mvnw -B -Dmaven.wagon.http.retryHandler.count=5 -DskipTests clean package
 
 FROM eclipse-temurin:27-jre
 WORKDIR /app

@@ -25,6 +25,11 @@ spring:
     enabled: true
     locations: classpath:db/migration
 
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+
 server:
   port: ${SERVER_PORT:8080}
 
@@ -45,3 +50,11 @@ app:
     read-timeout-ms: ${EXTERNAL_LIBRARY_READ_TIMEOUT_MS:10000}
     open-library-base-url: ${OPEN_LIBRARY_BASE_URL:https://openlibrary.org}
     google-books-base-url: ${GOOGLE_BOOKS_BASE_URL:https://www.googleapis.com}
+  upload:
+    dir: ${UPLOAD_DIR:uploads}
+  seed:
+    enabled: ${SEED_ENABLED:false}
+    books-enabled: ${SEED_BOOKS_ENABLED:false}
+    admin-email: ${SEED_ADMIN_EMAIL:}
+    admin-password: ${SEED_ADMIN_PASSWORD:}
+    admin-name: ${SEED_ADMIN_NAME:Admin}
