@@ -17,8 +17,8 @@ public class OpenApiConfig {
     OpenAPI bookMeOpenApi() {
         return new OpenAPI()
                 .info(new Info()
-                        .title("BookMe API")
-                        .description("BookMe REST API"))
+                        .title("Books & Me API")
+                        .description("Books & Me REST API"))
                 .addSecurityItem(new SecurityRequirement().addList(BEARER_AUTH_SCHEME))
                 .components(new Components().addSecuritySchemes(
                         BEARER_AUTH_SCHEME,

@@ -1,4 +1,4 @@
-# BookMe
+# Books & Me
 
 Modern online bookstore web application for Morocco — built with **Java 27**, **Spring Boot 4.2.1**, **Hibernate 7.4.18**, **PostgreSQL 17**, **Flyway (`V1`–`V12`)**, **React 19**, **Tailwind CSS v4**, **Nginx**, and **Docker Compose**.
 

@@ -1,6 +1,6 @@
 {
   "common": {
-    "brandName": "BookMe.ma",
+    "brandName": "Books & Me",
     "brandTagline": "Librairie en ligne au Maroc",
     "inStock": "En stock",
     "inStockReady": "En stock — Prêt à être expédié",
@@ -133,7 +133,7 @@
     "email": "contact@bookme.ma",
     "hours": "Lun–Sam 09h30–19h30",
     "whatsappSupport": "Support WhatsApp",
-    "copyright": "© 2026 BookMe Maroc. Tous droits réservés.",
+    "copyright": "© 2026 Books & Me Maroc. Tous droits réservés.",
     "citiesFooter": "Casablanca  •  Rabat  •  Marrakech",
     "paymentsAccepted": "Paiement à la livraison et cartes bancaires marocaines acceptés"
   },
@@ -175,7 +175,7 @@
       "pauseCarousel": "Mettre le diaporama en pause",
       "slides": {
         "slide1": {
-          "badge": "Voir les livres en vrai — Nouveau sur BookMe.ma",
+          "badge": "Voir les livres en vrai — Nouveau sur Books & Me",
           "title": "Idées cadeaux & Nouveautés au Maroc",
           "desc": "De vraies photos prises en studio de chaque livre avant votre commande. Livraison en 24–72h partout au Maroc avec paiement à la livraison.",
           "cta": "Parcourir le catalogue"
@@ -421,9 +421,9 @@
   "auth": {
     "loginTab": "Connexion",
     "registerTab": "Inscription",
-    "loginTitle": "Heureux de vous revoir sur BookMe.ma",
+    "loginTitle": "Heureux de vous revoir sur Books & Me",
     "loginSubtitle": "Connectez-vous pour accéder à votre espace lecteur et préparer vos commandes partout au Maroc.",
-    "registerTitle": "Créez votre compte BookMe.ma",
+    "registerTitle": "Créez votre compte Books & Me",
     "registerSubtitle": "Enregistrez votre ville et votre langue de lecture préférée pour une expérience fluide.",
     "fullNameLabel": "Nom complet",
     "fullNamePlaceholder": "Amina Benali",
@@ -441,7 +441,7 @@
     "submitRegister": "Créer mon compte",
     "submittingLogin": "Connexion en cours...",
     "submittingRegister": "Création du compte...",
-    "switchToRegisterPrompt": "Nouveau sur BookMe.ma ?",
+    "switchToRegisterPrompt": "Nouveau sur Books & Me ?",
     "switchToRegisterAction": "Créer un compte",
     "switchToLoginPrompt": "Vous avez déjà un compte ?",
     "switchToLoginAction": "Se connecter",
@@ -504,7 +504,7 @@
     "ctaButton": "Nous contacter"
   },
   "contact": {
-    "title": "Contacter BookMe.ma",
+    "title": "Contacter Books & Me",
     "subtitle": "Besoin d'aide pour suivre une commande, demander une édition précise ou vérifier le stock à Casablanca ou Rabat ? Écrivez-nous ci-dessous.",
     "fullNameLabel": "Nom complet",
     "fullNamePlaceholder": "Votre nom",
@@ -543,11 +543,11 @@
     "title": "Politique de confidentialité",
     "updated": "Dernière mise à jour : décembre 2026 • Conforme à la loi marocaine 09-08 (CNDP)",
     "s1Title": "1. Données collectées",
-    "s1Body": "Lorsque vous créez un compte BookMe.ma ou passez commande, nous collectons uniquement les informations nécessaires à la livraison : votre nom, votre adresse e-mail, votre numéro de téléphone marocain et votre adresse de livraison.",
+    "s1Body": "Lorsque vous créez un compte Books & Me ou passez commande, nous collectons uniquement les informations nécessaires à la livraison : votre nom, votre adresse e-mail, votre numéro de téléphone marocain et votre adresse de livraison.",
     "s2Title": "2. Utilisation de vos données",
     "s2Body": "Vos informations servent exclusivement à traiter vos commandes, coordonner la livraison partout au Maroc, envoyer des notifications de suivi et conserver vos favoris et votre historique d'achats. Nous ne vendons ni ne louons jamais vos données personnelles.",
     "s3Title": "3. Paiements et sécurité",
-    "s3Body": "Les paiements par carte en ligne passent par la passerelle sécurisée CMI (Centre Monétique Interbancaire). BookMe.ma ne conserve jamais votre numéro de carte bancaire. Le paiement à la livraison reste disponible pour toute commande.",
+    "s3Body": "Les paiements par carte en ligne passent par la passerelle sécurisée CMI (Centre Monétique Interbancaire). Books & Me ne conserve jamais votre numéro de carte bancaire. Le paiement à la livraison reste disponible pour toute commande.",
     "s4Title": "4. Vos droits (Loi 09-08)",
     "s4BodyPrefix": "Conformément à la loi marocaine n° 09-08 relative à la protection des personnes physiques à l'égard du traitement des données à caractère personnel, vous disposez d'un droit d'accès, de rectification et de suppression de vos données depuis votre compte ou en écrivant à",
     "s4BodySuffix": "."
@@ -646,7 +646,7 @@
     "guestPhoneRequired": "Veuillez saisir votre numéro de téléphone pour la livraison.",
     "guestSignInPrompt": "Vous avez déjà un compte ?",
     "giftWrapLabel": "Ajouter un emballage cadeau (+15,00 MAD)",
-    "giftWrapNote": "Emballé dans du papier kraft avec ruban BookMe.ma.",
+    "giftWrapNote": "Emballé dans du papier kraft avec ruban Books & Me.",
     "giftNoteLabel": "Mot cadeau (facultatif)",
     "giftNotePlaceholder": "Écrivez un petit message pour le destinataire...",
     "giftFee": "Emballage cadeau"
@@ -688,7 +688,7 @@
     "paymentCMI": "Carte bancaire marocaine (CMI)",
     "paymentCOD": "Paiement à la livraison",
     "placedTitle": "Commande confirmée !",
-    "placedDescription": "Merci pour votre commande sur BookMe.ma. Notre équipe prépare vos livres.",
+    "placedDescription": "Merci pour votre commande sur Books & Me. Notre équipe prépare vos livres.",
     "trackingHeading": "Avancement de la préparation",
     "cancelledDescription": "Cette commande a été annulée. Contactez le service client si vous avez besoin d'aide.",
     "detailsHeading": "Détails de la commande",
@@ -787,7 +787,7 @@
     "title": "Tableau de bord administrateur",
     "subtitle": "Gérez le catalogue, les imports ISBN, les photos réelles des livres et les commandes clients.",
     "accessDeniedTitle": "Accès administrateur requis",
-    "accessDeniedDesc": "Cette section est réservée aux administrateurs de BookMe.ma.",
+    "accessDeniedDesc": "Cette section est réservée aux administrateurs de Books & Me.",
     "tabs": {
       "books": "Livres",
       "alerts": "Alertes de stock",

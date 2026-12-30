@@ -26,7 +26,7 @@ class FavoritesPdfGeneratorTest {
 
         assertThat(content).startsWith("%PDF-1.4\n");
         assertThat(content).endsWith("%%EOF\n");
-        assertThat(content).contains("BOOKME.MA");
+        assertThat(content).contains("BOOKS & ME");
         assertThat(content).contains("Saved Favorites Reading List");
         assertThat(content).contains("Exported: 2026-12-29");
         assertThat(content).contains("Saved books: 2");

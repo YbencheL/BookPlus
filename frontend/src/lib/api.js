@@ -33,7 +33,7 @@ async function request(path, { method = 'GET', body, token, signal } = {}) {
     if (err.name === 'AbortError') {
       throw err;
     }
-    throw new ApiError('Unable to reach the BookMe.ma server. Please try again in a moment.');
+    throw new ApiError('Unable to reach the Books & Me server. Please try again in a moment.');
   }
 
   const contentType = response.headers.get('content-type') || '';
@@ -324,7 +324,7 @@ export async function exportFavorites(token, format = 'csv', { signal } = {}) {
     if (err.name === 'AbortError') {
       throw err;
     }
-    throw new ApiError('Unable to reach the BookMe.ma server. Please try again in a moment.');
+    throw new ApiError('Unable to reach the Books & Me server. Please try again in a moment.');
   }
 
   if (!response.ok) {
@@ -462,7 +462,7 @@ async function downloadExport(path, format, token, fallbackFilename, { signal } 
     if (err.name === 'AbortError') {
       throw err;
     }
-    throw new ApiError('Unable to reach the BookMe.ma server. Please try again in a moment.');
+    throw new ApiError('Unable to reach the Books & Me server. Please try again in a moment.');
   }
 
   if (!response.ok) {

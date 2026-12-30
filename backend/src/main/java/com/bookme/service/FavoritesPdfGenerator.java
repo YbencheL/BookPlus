@@ -161,7 +161,7 @@ public final class FavoritesPdfGenerator {
 
         float tableTopY;
         if (pageNumber == 1) {
-            drawText(sb, "/F2", 22, 0.067f, 0.067f, 0.067f, MARGIN_X, 792f, "BOOKME.MA");
+            drawText(sb, "/F2", 22, 0.067f, 0.067f, 0.067f, MARGIN_X, 792f, "BOOKS & ME");
             drawText(sb, "/F1", 11, 0.333f, 0.333f, 0.333f, MARGIN_X, 773f, truncate(subtitle, 72));
 
             // Summary bar (#F5F5F5 fill, #E5E5E5 border)
@@ -179,7 +179,7 @@ public final class FavoritesPdfGenerator {
             tableTopY = 710f;
         } else {
             drawText(sb, "/F2", 10, 0.067f, 0.067f, 0.067f, MARGIN_X, 804f,
-                    "BOOKME.MA  \u2022  " + truncate(subtitle, 56) + " (continued)");
+                    "BOOKS & ME  \u2022  " + truncate(subtitle, 56) + " (continued)");
             tableTopY = 786f;
         }
 

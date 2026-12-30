@@ -1,6 +1,6 @@
 {
   "common": {
-    "brandName": "BookMe.ma",
+    "brandName": "Books & Me",
     "brandTagline": "Online Bookstore Morocco",
     "inStock": "In Stock",
     "inStockReady": "In Stock — Ready to Ship",
@@ -133,7 +133,7 @@
     "email": "contact@bookme.ma",
     "hours": "Mon–Sat 09:30–19:30",
     "whatsappSupport": "WhatsApp Support",
-    "copyright": "© 2026 BookMe Morocco. All rights reserved.",
+    "copyright": "© 2026 Books & Me Morocco. All rights reserved.",
     "citiesFooter": "Casablanca  •  Rabat  •  Marrakech",
     "paymentsAccepted": "Cash on Delivery (COD) & Moroccan Bank Cards Accepted"
   },
@@ -175,7 +175,7 @@
       "pauseCarousel": "Pause slideshow",
       "slides": {
         "slide1": {
-          "badge": "See Books IRL — New on BookMe.ma",
+          "badge": "See Books IRL — New on Books & Me",
           "title": "Gift Ideas & New Arrivals in Morocco",
           "desc": "Real studio photos of every book before you order. Delivered in 24–72h across Morocco with Cash on Delivery.",
           "cta": "Browse Catalog"
@@ -421,9 +421,9 @@
   "auth": {
     "loginTab": "Sign In",
     "registerTab": "Create Account",
-    "loginTitle": "Welcome back to BookMe.ma",
+    "loginTitle": "Welcome back to Books & Me",
     "loginSubtitle": "Sign in to access your reader profile and prepare for faster checkout across Morocco.",
-    "registerTitle": "Create your BookMe.ma account",
+    "registerTitle": "Create your Books & Me account",
     "registerSubtitle": "Save your city and preferred reading language for a smoother bookstore experience.",
     "fullNameLabel": "Full Name",
     "fullNamePlaceholder": "Amina Benali",
@@ -441,7 +441,7 @@
     "submitRegister": "Create Account",
     "submittingLogin": "Signing in...",
     "submittingRegister": "Creating account...",
-    "switchToRegisterPrompt": "New to BookMe.ma?",
+    "switchToRegisterPrompt": "New to Books & Me?",
     "switchToRegisterAction": "Create an account",
     "switchToLoginPrompt": "Already have an account?",
     "switchToLoginAction": "Sign in",
@@ -504,7 +504,7 @@
     "ctaButton": "Contact Us"
   },
   "contact": {
-    "title": "Contact BookMe.ma",
+    "title": "Contact Books & Me",
     "subtitle": "Need help tracking an order, requesting a specific book edition, or checking stock in Casablanca or Rabat? Send us a message below.",
     "fullNameLabel": "Full Name",
     "fullNamePlaceholder": "Your name",
@@ -543,11 +543,11 @@
     "title": "Privacy Policy",
     "updated": "Last updated: December 2026 • Compliant with Moroccan Law 09-08 (CNDP)",
     "s1Title": "1. Information We Collect",
-    "s1Body": "When you create a BookMe.ma account or place an order, we collect only the details needed to fulfill your book delivery: your name, email address, Moroccan mobile number, and shipping address.",
+    "s1Body": "When you create a Books & Me account or place an order, we collect only the details needed to fulfill your book delivery: your name, email address, Moroccan mobile number, and shipping address.",
     "s2Title": "2. How We Use Your Data",
     "s2Body": "Your information is used strictly to process orders, coordinate courier delivery across Morocco, send SMS or email order updates, and save your favorite books and past order history in your account. We never sell or rent your personal data to third parties.",
     "s3Title": "3. Payments & Security",
-    "s3Body": "Online card payments are processed through CMI (Interbank Electronic Banking Center) encrypted gateways. BookMe.ma never stores your bank card number on our servers. You may also choose Cash on Delivery (COD) on any order.",
+    "s3Body": "Online card payments are processed through CMI (Interbank Electronic Banking Center) encrypted gateways. Books & Me never stores your bank card number on our servers. You may also choose Cash on Delivery (COD) on any order.",
     "s4Title": "4. Your Rights (Law 09-08)",
     "s4BodyPrefix": "In accordance with Moroccan Law No. 09-08 on the protection of individuals with regard to the processing of personal data, you have the right to access, update, or delete your personal information at any time from your account or by writing to",
     "s4BodySuffix": "."
@@ -646,7 +646,7 @@
     "guestPhoneRequired": "Please enter your phone number for delivery.",
     "guestSignInPrompt": "Already have an account?",
     "giftWrapLabel": "Add gift wrapping (+15.00 MAD)",
-    "giftWrapNote": "Wrapped in kraft paper with a BookMe.ma ribbon.",
+    "giftWrapNote": "Wrapped in kraft paper with a Books & Me ribbon.",
     "giftNoteLabel": "Gift Note (Optional)",
     "giftNotePlaceholder": "Write a short message for the recipient...",
     "giftFee": "Gift Wrapping"
@@ -688,7 +688,7 @@
     "paymentCMI": "Bank Card (CMI)",
     "paymentCOD": "Cash on Delivery (COD)",
     "placedTitle": "Order confirmed!",
-    "placedDescription": "Thank you for ordering from BookMe.ma. Our bookstore team is preparing your books.",
+    "placedDescription": "Thank you for ordering from Books & Me. Our bookstore team is preparing your books.",
     "trackingHeading": "Fulfillment Progress",
     "cancelledDescription": "This order has been cancelled. Contact customer care if you need assistance.",
     "detailsHeading": "Order Details",
@@ -787,7 +787,7 @@
     "title": "Admin Dashboard",
     "subtitle": "Manage catalog inventory, ISBN imports, real book gallery photos, and customer orders.",
     "accessDeniedTitle": "Administrator access required",
-    "accessDeniedDesc": "This section is restricted to BookMe.ma administrators.",
+    "accessDeniedDesc": "This section is restricted to Books & Me administrators.",
     "tabs": {
       "books": "Books",
       "alerts": "Low-Stock Alerts",
