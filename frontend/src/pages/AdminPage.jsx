@@ -4,6 +4,7 @@ import AdminView from '../components/AdminView.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useI18n } from '../context/I18nContext.jsx';
 import {
+  API_BASE,
   createBook,
   deleteBook,
   deleteBookImage,
@@ -401,7 +402,7 @@ export default function AdminPage() {
 
     async function connectEvents() {
       try {
-        const res = await fetch('/api/v1/admin/events', {
+        const res = await fetch(`${API_BASE}/admin/events`, {
           headers: { Authorization: `Bearer ${token}`, Accept: 'text/event-stream' },
           signal: controller.signal,
         });
