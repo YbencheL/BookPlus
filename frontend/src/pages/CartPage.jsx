@@ -9,9 +9,13 @@ import {
   createAddress,
   getAddresses,
   getShippingCities,
+  placeGuestOrder,
   placeOrder,
 } from '../lib/api.js';
 import { MOROCCO_REGIONS } from '../lib/format.js';
+import { isValidEmail, normalizeEmail } from '../lib/validation.js';
+
+const GIFT_WRAP_FEE_MAD = 15;
 
 function findCityEntry(cities, cityName) {
   if (!Array.isArray(cities) || cities.length === 0) return null;
@@ -48,6 +52,11 @@ export default function CartPage() {
   const [addressLabel, setAddressLabel] = useState('Home');
   const [recipientName, setRecipientName] = useState(() => user?.fullName || '');
   const [recipientPhone, setRecipientPhone] = useState(() => user?.phone || '');
+  const [guestName, setGuestName] = useState('');
+  const [guestEmail, setGuestEmail] = useState('');
+  const [guestPhone, setGuestPhone] = useState('');
+  const [giftWrap, setGiftWrap] = useState(false);
+  const [giftNote, setGiftNote] = useState('');
   const [saveAddress, setSaveAddress] = useState(true);
   const [makeDefaultAddress, setMakeDefaultAddress] = useState(true);
   const [showNewAddressForm, setShowNewAddressForm] = useState(true);
@@ -267,6 +276,20 @@ export default function CartPage() {
       setError(t('checkout.errorEmpty'));
       return;
     }
+    if (!isAuthenticated) {
+      if (!guestName.trim()) {
+        nextFieldErrors.guestName = t('auth.errors.fullNameRequired');
+      }
+      const normalizedGuestEmail = normalizeEmail(guestEmail);
+      if (!normalizedGuestEmail) {
+        nextFieldErrors.guestEmail = t('auth.errors.emailRequired');
+      } else if (!isValidEmail(normalizedGuestEmail)) {
+        nextFieldErrors.guestEmail = t('auth.invalidEmail');
+      }
+      if (!guestPhone.trim()) {
+        nextFieldErrors.guestPhone = t('checkout.guestPhoneRequired');
+      }
+    }
     if (!shippingCity.trim()) {
       nextFieldErrors.shippingCity = t('checkout.errorCity');
     }
@@ -288,6 +311,34 @@ export default function CartPage() {
       ]
         .filter(Boolean)
         .join(', ');
+
+      const giftPayload = {
+        giftWrap: Boolean(giftWrap),
+        giftNote: giftWrap && giftNote.trim() ? giftNote.trim() : null,
+      };
+
+      if (!isAuthenticated) {
+        const normalizedGuestEmail = normalizeEmail(guestEmail);
+        const order = await placeGuestOrder({
+          guestName: guestName.trim(),
+          guestEmail: normalizedGuestEmail,
+          guestPhone: guestPhone.trim(),
+          paymentMethod,
+          shippingCity: shippingCity.trim(),
+          shippingAddress: combinedShippingAddress,
+          items: cart.items.map((item) => ({
+            bookId: item.bookId,
+            quantity: item.quantity,
+          })),
+          ...giftPayload,
+        });
+        clearLocalCart();
+        navigate(
+          `/orders/${encodeURIComponent(order.orderNumber)}?placed=1&email=${encodeURIComponent(normalizedGuestEmail)}`,
+          { replace: true },
+        );
+        return;
+      }
 
       if (showNewAddressForm && saveAddress) {
         try {
@@ -313,6 +364,7 @@ export default function CartPage() {
         paymentMethod,
         shippingCity: shippingCity.trim(),
         shippingAddress: combinedShippingAddress,
+        ...giftPayload,
       });
       clearLocalCart();
       refreshCart().catch(() => {});
@@ -356,6 +408,47 @@ export default function CartPage() {
       onRecipientNameChange={setRecipientName}
       recipientPhone={recipientPhone}
       onRecipientPhoneChange={setRecipientPhone}
+      guestName={guestName}
+      onGuestNameChange={(val) => {
+        setGuestName(val);
+        if (fieldErrors.guestName) {
+          setFieldErrors((prev) => {
+            const next = { ...prev };
+            delete next.guestName;
+            return next;
+          });
+        }
+        if (error) setError('');
+      }}
+      guestEmail={guestEmail}
+      onGuestEmailChange={(val) => {
+        setGuestEmail(val);
+        if (fieldErrors.guestEmail) {
+          setFieldErrors((prev) => {
+            const next = { ...prev };
+            delete next.guestEmail;
+            return next;
+          });
+        }
+        if (error) setError('');
+      }}
+      guestPhone={guestPhone}
+      onGuestPhoneChange={(val) => {
+        setGuestPhone(val);
+        if (fieldErrors.guestPhone) {
+          setFieldErrors((prev) => {
+            const next = { ...prev };
+            delete next.guestPhone;
+            return next;
+          });
+        }
+        if (error) setError('');
+      }}
+      giftWrap={giftWrap}
+      onGiftWrapChange={setGiftWrap}
+      giftWrapFee={giftWrap ? GIFT_WRAP_FEE_MAD : 0}
+      giftNote={giftNote}
+      onGiftNoteChange={setGiftNote}
       saveAddress={saveAddress}
       onSaveAddressChange={setSaveAddress}
       makeDefaultAddress={makeDefaultAddress}

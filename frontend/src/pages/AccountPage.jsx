@@ -4,20 +4,52 @@ import AccountView from '../components/AccountView.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useCart } from '../context/CartContext.jsx';
 import { useI18n } from '../context/I18nContext.jsx';
+import { useTheme } from '../context/ThemeContext.jsx';
 import {
   createAddress,
+  createReadingList,
   deleteAddress,
+  deleteReadingList,
   exportFavorites,
+  exportReadingList,
   getAddresses,
   getMyOrders,
+  getNotifications,
+  getReadingLists,
   getShippingCities,
   getWishlist,
+  markAllNotificationsRead,
+  markNotificationRead,
+  removeBookFromReadingList,
   removeFromWishlist,
   setDefaultAddress,
   updateProfile,
 } from '../lib/api.js';
 
-const VALID_TABS = new Set(['profile', 'orders', 'wishlist', 'addresses']);
+const VALID_TABS = new Set([
+  'profile',
+  'orders',
+  'wishlist',
+  'lists',
+  'addresses',
+  'notifications',
+  'preferences',
+]);
+
+function triggerBlobDownload(blob, filename) {
+  const objectUrl = window.URL.createObjectURL(blob);
+  try {
+    const link = document.createElement('a');
+    link.href = objectUrl;
+    link.download = filename;
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  } finally {
+    window.setTimeout(() => window.URL.revokeObjectURL(objectUrl), 1000);
+  }
+}
 
 function createProfileForm(user, locale) {
   const defaultLang = ['EN', 'FR', 'AR'].includes(locale?.toUpperCase())
@@ -49,7 +81,8 @@ export default function AccountPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { user, token, isAuthenticated, loading: authLoading, logout, updateUser } = useAuth();
   const { addItem, clearLocalCart } = useCart();
-  const { locale, setLocale, t } = useI18n();
+  const { locale, setLocale, languages, t } = useI18n();
+  const { theme, setTheme } = useTheme();
 
   const rawTab = searchParams.get('tab') || 'profile';
   const activeTab = VALID_TABS.has(rawTab) ? rawTab : 'profile';
@@ -69,6 +102,12 @@ export default function AccountPage() {
   const [exportingFormat, setExportingFormat] = useState(null);
   const [exportError, setExportError] = useState('');
 
+  const [lists, setLists] = useState([]);
+  const [listsLoading, setListsLoading] = useState(false);
+  const [listsError, setListsError] = useState('');
+  const [listsCreating, setListsCreating] = useState(false);
+  const [listsExportingId, setListsExportingId] = useState(null);
+
   const [addresses, setAddresses] = useState([]);
   const [addressesLoading, setAddressesLoading] = useState(false);
   const [addressesError, setAddressesError] = useState('');
@@ -77,6 +116,9 @@ export default function AccountPage() {
   const [addressSaving, setAddressSaving] = useState(false);
 
   const [cities, setCities] = useState([]);
+  const [notifications, setNotifications] = useState([]);
+  const [notifUnreadOverride, setNotifUnreadOverride] = useState(null);
+  const [notifLoading, setNotifLoading] = useState(false);
   const [notice, setNotice] = useState('');
   const noticeTimerRef = useRef(null);
 
@@ -164,6 +206,30 @@ export default function AccountPage() {
     [isAuthenticated, token, t],
   );
 
+  const loadLists = useCallback(
+    async (signal) => {
+      if (!isAuthenticated || !token) return;
+      setListsLoading(true);
+      setListsError('');
+      try {
+        const data = await getReadingLists(token, { signal });
+        if (!signal?.aborted) {
+          setLists(Array.isArray(data) ? data : []);
+        }
+      } catch (err) {
+        if (err.name === 'AbortError') return;
+        if (!signal?.aborted) {
+          setListsError(err.message || t('common.somethingWentWrong'));
+        }
+      } finally {
+        if (!signal?.aborted) {
+          setListsLoading(false);
+        }
+      }
+    },
+    [isAuthenticated, token, t],
+  );
+
   const loadAddresses = useCallback(
     async (signal) => {
       if (!isAuthenticated || !token) return;
@@ -196,12 +262,23 @@ export default function AccountPage() {
       loadOrders(controller.signal);
     } else if (activeTab === 'wishlist') {
       loadWishlist(controller.signal);
+    } else if (activeTab === 'lists') {
+      loadLists(controller.signal);
     } else if (activeTab === 'addresses') {
       loadAddresses(controller.signal);
     }
 
     return () => controller.abort();
-  }, [authLoading, isAuthenticated, token, activeTab, loadOrders, loadWishlist, loadAddresses]);
+  }, [
+    authLoading,
+    isAuthenticated,
+    token,
+    activeTab,
+    loadOrders,
+    loadWishlist,
+    loadLists,
+    loadAddresses,
+  ]);
 
   if (!authLoading && !isAuthenticated) {
     return (
@@ -297,23 +374,99 @@ export default function AccountPage() {
     setExportingFormat(normalizedFormat);
     try {
       const { blob, filename } = await exportFavorites(token, normalizedFormat);
-      const objectUrl = window.URL.createObjectURL(blob);
-      try {
-        const link = document.createElement('a');
-        link.href = objectUrl;
-        link.download = filename || `livremoiplus-favorites.${normalizedFormat}`;
-        link.style.display = 'none';
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-      } finally {
-        window.setTimeout(() => window.URL.revokeObjectURL(objectUrl), 1000);
-      }
+      triggerBlobDownload(blob, filename || `bookme-favorites.${normalizedFormat}`);
       showNotice(t('account.exportSuccess'));
     } catch (err) {
       setExportError(err.message || t('account.exportError'));
     } finally {
       setExportingFormat(null);
+    }
+  }
+
+  async function handleCreateList(payloadOrName, maybeDescription) {
+    if (!token || listsCreating) return false;
+    const name = (
+      typeof payloadOrName === 'string' ? payloadOrName : payloadOrName?.name || ''
+    ).trim();
+    const description = (
+      typeof payloadOrName === 'string'
+        ? maybeDescription || ''
+        : payloadOrName?.description || ''
+    ).trim();
+    if (!name) return false;
+
+    setListsError('');
+    setListsCreating(true);
+    try {
+      const created = await createReadingList(token, {
+        name,
+        description: description || null,
+      });
+      if (created && created.id !== undefined) {
+        setLists((prev) => [created, ...prev]);
+      } else {
+        await loadLists();
+      }
+      return true;
+    } catch (err) {
+      setListsError(err.message || t('common.somethingWentWrong'));
+      return false;
+    } finally {
+      setListsCreating(false);
+    }
+  }
+
+  async function handleDeleteList(listId) {
+    if (!token || listId === undefined || listId === null) return;
+    setListsError('');
+    try {
+      await deleteReadingList(token, listId);
+      setLists((prev) => prev.filter((list) => String(list.id) !== String(listId)));
+    } catch (err) {
+      setListsError(err.message || t('common.somethingWentWrong'));
+    }
+  }
+
+  async function handleRemoveBookFromList(listId, bookId) {
+    if (!token || listId === undefined || bookId === undefined) return;
+    setListsError('');
+    try {
+      await removeBookFromReadingList(token, listId, bookId);
+      setLists((prev) =>
+        prev.map((list) => {
+          if (String(list.id) !== String(listId)) return list;
+          const nextBooks = Array.isArray(list.books)
+            ? list.books.filter((book) => String(book.bookId ?? book.id) !== String(bookId))
+            : list.books;
+          return {
+            ...list,
+            books: nextBooks,
+            bookCount: Array.isArray(nextBooks)
+              ? nextBooks.length
+              : typeof list.bookCount === 'number'
+                ? Math.max(0, list.bookCount - 1)
+                : list.bookCount,
+          };
+        }),
+      );
+    } catch (err) {
+      setListsError(err.message || t('common.somethingWentWrong'));
+    }
+  }
+
+  async function handleExportList(listId, format = 'pdf') {
+    if (!token || listId === undefined || listId === null || listsExportingId !== null) return;
+    const normalizedFormat = String(format || 'pdf').toLowerCase() === 'csv' ? 'csv' : 'pdf';
+    setListsError('');
+    setListsExportingId(`${listId}:${normalizedFormat}`);
+    try {
+      const { blob, filename } = await exportReadingList(token, listId, normalizedFormat);
+      triggerBlobDownload(blob, filename || `bookme-list-${listId}.${normalizedFormat}`);
+      showNotice(t('account.exportSuccess'));
+    } catch (err) {
+      setListsError(err.message || t('account.exportError'));
+    } finally {
+      setListsExportingId(null);
     }
   }
 
@@ -374,6 +527,75 @@ export default function AccountPage() {
     }
   }
 
+  const loadNotifications = useCallback(
+    async (signal) => {
+      if (!isAuthenticated || !token) return;
+      setNotifLoading(true);
+      try {
+        const data = await getNotifications(token, { signal });
+        if (signal?.aborted) return;
+        if (Array.isArray(data)) {
+          setNotifications(data);
+          setNotifUnreadOverride(null);
+        } else if (data && typeof data === 'object') {
+          setNotifications(Array.isArray(data.items) ? data.items : []);
+          setNotifUnreadOverride(
+            typeof data.unreadCount === 'number' ? data.unreadCount : null,
+          );
+        }
+      } catch (err) {
+        if (err.name === 'AbortError') return;
+        if (!signal?.aborted) {
+          setNotifications([]);
+          setNotifUnreadOverride(null);
+        }
+      } finally {
+        if (!signal?.aborted) {
+          setNotifLoading(false);
+        }
+      }
+    },
+    [isAuthenticated, token],
+  );
+
+  useEffect(() => {
+    if (!isAuthenticated || !token) return undefined;
+    const controller = new AbortController();
+    loadNotifications(controller.signal);
+    return () => controller.abort();
+  }, [isAuthenticated, token, activeTab, loadNotifications]);
+
+  async function handleMarkNotificationRead(id) {
+    if (!token || id === undefined || id === null) return;
+    try {
+      await markNotificationRead(token, id);
+      setNotifications((prev) =>
+        prev.map((item) =>
+          String(item.id) === String(id) ? { ...item, read: true, isRead: true } : item,
+        ),
+      );
+      setNotifUnreadOverride((prev) => (typeof prev === 'number' ? Math.max(0, prev - 1) : null));
+    } catch {
+      // Leave current state intact on failure.
+    }
+  }
+
+  async function handleMarkAllNotificationsRead() {
+    if (!token) return;
+    try {
+      await markAllNotificationsRead(token);
+      setNotifications((prev) => prev.map((item) => ({ ...item, read: true, isRead: true })));
+      setNotifUnreadOverride(0);
+    } catch {
+      // Leave current state intact on failure.
+    }
+  }
+
+  const unreadCount =
+    typeof notifUnreadOverride === 'number'
+      ? notifUnreadOverride
+      : notifications.filter((item) => !item.read && !item.isRead).length;
+
   async function handleDeleteAddress(id) {
     setAddressesError('');
     try {
@@ -422,6 +644,15 @@ export default function AccountPage() {
       onExportFavorites={handleExportFavorites}
       exportingFormat={exportingFormat}
       exportError={exportError}
+      lists={lists}
+      listsLoading={listsLoading}
+      listsError={listsError}
+      listsCreating={listsCreating}
+      listsExportingId={listsExportingId}
+      onCreateList={handleCreateList}
+      onDeleteList={handleDeleteList}
+      onRemoveBookFromList={handleRemoveBookFromList}
+      onExportList={handleExportList}
       addresses={addresses}
       addressesLoading={addressesLoading}
       addressesError={addressesError}
@@ -434,6 +665,16 @@ export default function AccountPage() {
       onSetDefaultAddress={handleSetDefaultAddress}
       onDeleteAddress={handleDeleteAddress}
       cities={cities}
+      notifications={notifications}
+      unreadCount={unreadCount}
+      notifLoading={notifLoading}
+      onMarkNotificationRead={handleMarkNotificationRead}
+      onMarkAllNotificationsRead={handleMarkAllNotificationsRead}
+      theme={theme}
+      onThemeChange={setTheme}
+      locale={locale}
+      languages={languages}
+      onLocaleChange={setLocale}
       onLogout={handleLogout}
       t={t}
       />

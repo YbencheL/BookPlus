@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { SlidersHorizontal, X } from 'lucide-react';
+import { ChevronDown, SlidersHorizontal, X } from 'lucide-react';
 import BookCard from '../components/BookCard.jsx';
 import BookCardSkeleton from '../components/BookCardSkeleton.jsx';
 import { EmptyState, ErrorBanner } from '../components/ErrorBanner.jsx';
@@ -77,6 +77,25 @@ export default function CatalogPage() {
   const [authors, setAuthors] = useState([]);
   const [authorsLoading, setAuthorsLoading] = useState(false);
   const [authorSearch, setAuthorSearch] = useState('');
+  const [categorySearch, setCategorySearch] = useState('');
+  const [authorOpen, setAuthorOpen] = useState(() => Boolean(author));
+  const [categoryOpen, setCategoryOpen] = useState(() =>
+    Boolean(categorySlug || categoryId),
+  );
+
+  useEffect(() => {
+    if (author) setAuthorOpen(true);
+  }, [author]);
+
+  useEffect(() => {
+    if (categorySlug || categoryId) setCategoryOpen(true);
+  }, [categorySlug, categoryId]);
+
+  const filteredCategories = useMemo(() => {
+    const q = categorySearch.trim().toLowerCase();
+    if (!q) return categories;
+    return categories.filter((cat) => String(cat.name || '').toLowerCase().includes(q));
+  }, [categories, categorySearch]);
   const [books, setBooks] = useState([]);
   const [currentPage, setCurrentPage] = useState(0);
   const [totalElements, setTotalElements] = useState(0);
@@ -557,126 +576,193 @@ export default function CatalogPage() {
 
       <div className="h-px bg-outline-variant" />
 
-      {/* Author Filter */}
+      {/* Author Filter (collapsed by default unless active) */}
       <div className="flex flex-col gap-2">
-        <div className="flex items-center justify-between gap-2">
-          <h3 className="text-label-md text-on-surface">{t('catalog.authorHeading')}</h3>
-          {author && (
-            <button
-              type="button"
-              onClick={() =>
-                updateParams((next) => {
-                  next.delete('author');
-                  next.delete('page');
-                })
-              }
-              className="text-label-sm text-primary hover:underline"
-            >
-              {t('catalog.allAuthors')}
-            </button>
-          )}
-        </div>
-        <div className="relative">
-          <label htmlFor="author-filter-search" className="sr-only">
-            {t('catalog.authorSearchPlaceholder')}
-          </label>
-          <input
-            id="author-filter-search"
-            type="search"
-            value={authorSearch}
-            onChange={(e) => setAuthorSearch(e.target.value)}
-            placeholder={t('catalog.authorSearchPlaceholder')}
-            className="w-full px-2.5 py-1.5 rounded bg-surface border border-outline-variant text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+        <button
+          type="button"
+          onClick={() => setAuthorOpen((prev) => !prev)}
+          aria-expanded={authorOpen}
+          className="flex items-center justify-between gap-2 w-full py-0.5 text-start group"
+        >
+          <span className="inline-flex items-center gap-2 min-w-0">
+            <span className="text-label-md text-on-surface group-hover:text-primary transition-colors duration-120">
+              {t('catalog.authorHeading')}
+            </span>
+            {author && (
+              <span className="px-2 py-0.5 rounded-full bg-primary-container text-primary text-[11px] font-semibold truncate max-w-[120px]">
+                {author}
+              </span>
+            )}
+          </span>
+          <ChevronDown
+            className={`w-4 h-4 text-on-surface-variant shrink-0 transition-transform duration-150 ${
+              authorOpen ? 'rotate-180' : ''
+            }`}
+            aria-hidden="true"
           />
-        </div>
-        <div className="flex flex-col gap-1 max-h-48 overflow-y-auto pe-1">
-          {authorsLoading && authors.length === 0 ? (
-            <p className="text-label-sm text-on-surface-variant px-1 py-1">
-              {t('common.loading')}
-            </p>
-          ) : authors.length === 0 ? (
-            <p className="text-label-sm text-on-surface-variant px-1 py-1">
-              {t('catalog.noAuthorsFound')}
-            </p>
-          ) : (
-            authors.map((entry, idx) => {
-              const name = getAuthorName(entry);
-              if (!name) return null;
-              const active = author.toLowerCase() === name.toLowerCase();
-              const key = (typeof entry === 'object' && entry?.id) || `${name}-${idx}`;
-              const count =
-                typeof entry === 'object'
-                  ? entry?.bookCount ?? entry?.count ?? null
-                  : null;
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() =>
-                    updateParams((next) => {
-                      if (active) next.delete('author');
-                      else next.set('author', name);
-                      next.delete('page');
-                    })
-                  }
-                  className={`flex items-center justify-between gap-2 text-start text-body-md px-2 py-1 rounded transition-colors duration-120 ${
-                    active
-                      ? 'bg-primary text-on-primary font-medium'
-                      : 'text-on-surface-variant hover:bg-surface hover:text-primary'
-                  }`}
-                >
-                  <span className="truncate">{name}</span>
-                  {typeof count === 'number' && (
-                    <span
-                      className={`text-label-sm tabular-nums shrink-0 ${
-                        active ? 'text-on-primary/80' : 'text-on-surface-variant'
+        </button>
+
+        {authorOpen && (
+          <div className="flex flex-col gap-2 pt-1">
+            {author && (
+              <button
+                type="button"
+                onClick={() =>
+                  updateParams((next) => {
+                    next.delete('author');
+                    next.delete('page');
+                  })
+                }
+                className="self-start text-label-sm text-primary hover:underline"
+              >
+                {t('catalog.allAuthors')}
+              </button>
+            )}
+            <div className="relative">
+              <label htmlFor="author-filter-search" className="sr-only">
+                {t('catalog.authorSearchPlaceholder')}
+              </label>
+              <input
+                id="author-filter-search"
+                type="search"
+                value={authorSearch}
+                onChange={(e) => setAuthorSearch(e.target.value)}
+                placeholder={t('catalog.authorSearchPlaceholder')}
+                className="w-full px-2.5 py-1.5 rounded bg-surface border border-outline-variant text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              />
+            </div>
+            <div className="flex flex-col gap-1 max-h-48 overflow-y-auto pe-1">
+              {authorsLoading && authors.length === 0 ? (
+                <p className="text-label-sm text-on-surface-variant px-1 py-1">
+                  {t('common.loading')}
+                </p>
+              ) : authors.length === 0 ? (
+                <p className="text-label-sm text-on-surface-variant px-1 py-1">
+                  {t('catalog.noAuthorsFound')}
+                </p>
+              ) : (
+                authors.map((entry, idx) => {
+                  const name = getAuthorName(entry);
+                  if (!name) return null;
+                  const active = author.toLowerCase() === name.toLowerCase();
+                  const key = (typeof entry === 'object' && entry?.id) || `${name}-${idx}`;
+                  const count =
+                    typeof entry === 'object'
+                      ? entry?.bookCount ?? entry?.count ?? null
+                      : null;
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() =>
+                        updateParams((next) => {
+                          if (active) next.delete('author');
+                          else next.set('author', name);
+                          next.delete('page');
+                        })
+                      }
+                      className={`flex items-center justify-between gap-2 text-start text-body-md px-2 py-1 rounded transition-colors duration-120 ${
+                        active
+                          ? 'bg-primary text-on-primary font-medium'
+                          : 'text-on-surface-variant hover:bg-surface hover:text-primary'
                       }`}
                     >
-                      {count}
-                    </span>
-                  )}
-                </button>
-              );
-            })
-          )}
-        </div>
+                      <span className="truncate">{name}</span>
+                      {typeof count === 'number' && (
+                        <span
+                          className={`text-label-sm tabular-nums shrink-0 ${
+                            active ? 'text-on-primary/80' : 'text-on-surface-variant'
+                          }`}
+                        >
+                          {count}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        )}
       </div>
 
-      {/* Categories from API */}
+      {/* Categories from API (collapsed by default unless active) */}
       {categories.length > 0 && (
         <>
           <div className="h-px bg-outline-variant" />
           <div className="flex flex-col gap-2">
-            <h3 className="text-label-md text-on-surface">
-              {t('catalog.categoryHeading')}
-            </h3>
-            <div className="flex flex-col gap-1.5 max-h-56 overflow-y-auto pe-1">
-              {categories.map((cat) => {
-                const active =
-                  categorySlug === cat.slug || categoryId === String(cat.id);
-                return (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    onClick={() =>
-                      updateParams((next) => {
-                        next.delete('categoryId');
-                        if (active) next.delete('categorySlug');
-                        else next.set('categorySlug', cat.slug);
-                        next.delete('page');
-                      })
-                    }
-                    className={`text-start text-body-md px-2 py-1 rounded transition-colors duration-120 ${
-                      active
-                        ? 'bg-primary text-on-primary font-medium'
-                        : 'text-on-surface-variant hover:bg-surface hover:text-primary'
-                    }`}
-                  >
-                    {cat.name}
-                  </button>
-                );
-              })}
-            </div>
+            <button
+              type="button"
+              onClick={() => setCategoryOpen((prev) => !prev)}
+              aria-expanded={categoryOpen}
+              className="flex items-center justify-between gap-2 w-full py-0.5 text-start group"
+            >
+              <span className="inline-flex items-center gap-2 min-w-0">
+                <span className="text-label-md text-on-surface group-hover:text-primary transition-colors duration-120">
+                  {t('catalog.categoryHeading')}
+                </span>
+                {(categorySlug || categoryId) && (
+                  <span className="w-2 h-2 rounded-full bg-primary shrink-0" aria-hidden="true" />
+                )}
+              </span>
+              <ChevronDown
+                className={`w-4 h-4 text-on-surface-variant shrink-0 transition-transform duration-150 ${
+                  categoryOpen ? 'rotate-180' : ''
+                }`}
+                aria-hidden="true"
+              />
+            </button>
+
+            {categoryOpen && (
+              <div className="flex flex-col gap-2 pt-1">
+                <div className="relative">
+                  <label htmlFor="category-filter-search" className="sr-only">
+                    {t('catalog.categorySearchPlaceholder')}
+                  </label>
+                  <input
+                    id="category-filter-search"
+                    type="search"
+                    value={categorySearch}
+                    onChange={(e) => setCategorySearch(e.target.value)}
+                    placeholder={t('catalog.categorySearchPlaceholder')}
+                    className="w-full px-2.5 py-1.5 rounded bg-surface border border-outline-variant text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5 max-h-56 overflow-y-auto pe-1">
+                  {filteredCategories.length === 0 ? (
+                    <p className="text-label-sm text-on-surface-variant px-1 py-1">
+                      {t('catalog.noCategoriesFound')}
+                    </p>
+                  ) : (
+                    filteredCategories.map((cat) => {
+                      const active =
+                        categorySlug === cat.slug || categoryId === String(cat.id);
+                      return (
+                        <button
+                          key={cat.id}
+                          type="button"
+                          onClick={() =>
+                            updateParams((next) => {
+                              next.delete('categoryId');
+                              if (active) next.delete('categorySlug');
+                              else next.set('categorySlug', cat.slug);
+                              next.delete('page');
+                            })
+                          }
+                          className={`text-start text-body-md px-2 py-1 rounded transition-colors duration-120 ${
+                            active
+                              ? 'bg-primary text-on-primary font-medium'
+                              : 'text-on-surface-variant hover:bg-surface hover:text-primary'
+                          }`}
+                        >
+                          {cat.name}
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         </>
       )}

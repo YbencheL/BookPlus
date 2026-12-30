@@ -3,7 +3,7 @@ import { Navigate, useLocation, useParams, useSearchParams } from 'react-router-
 import OrderTrackingView from '../components/OrderTrackingView.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useI18n } from '../context/I18nContext.jsx';
-import { getOrderByNumber } from '../lib/api.js';
+import { getOrderByNumber, trackOrderByEmail } from '../lib/api.js';
 
 export default function OrderTrackingPage() {
   const { orderNumber } = useParams();
@@ -13,6 +13,8 @@ export default function OrderTrackingPage() {
   const { t } = useI18n();
 
   const justPlaced = searchParams.get('placed') === '1';
+  const guestEmail = (searchParams.get('email') || '').trim();
+  const isGuestLookup = Boolean(guestEmail);
 
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -20,14 +22,17 @@ export default function OrderTrackingPage() {
 
   const loadOrder = useCallback(
     async (signal) => {
-      if (!isAuthenticated || !token || !orderNumber) {
+      if (!orderNumber) return;
+      if (!isGuestLookup && (!isAuthenticated || !token)) {
         return;
       }
 
       setLoading(true);
       setError(null);
       try {
-        const result = await getOrderByNumber(token, orderNumber, { signal });
+        const result = isGuestLookup
+          ? await trackOrderByEmail(orderNumber, guestEmail, { signal })
+          : await getOrderByNumber(token, orderNumber, { signal });
         if (!signal?.aborted) {
           setOrder(result);
         }
@@ -43,20 +48,21 @@ export default function OrderTrackingPage() {
         }
       }
     },
-    [isAuthenticated, token, orderNumber],
+    [isGuestLookup, guestEmail, isAuthenticated, token, orderNumber],
   );
 
   useEffect(() => {
-    if (authLoading || !isAuthenticated || !token || !orderNumber) {
+    if (!orderNumber) return undefined;
+    if (!isGuestLookup && (authLoading || !isAuthenticated || !token)) {
       return undefined;
     }
 
     const controller = new AbortController();
     loadOrder(controller.signal);
     return () => controller.abort();
-  }, [authLoading, isAuthenticated, token, orderNumber, loadOrder]);
+  }, [isGuestLookup, authLoading, isAuthenticated, token, orderNumber, loadOrder]);
 
-  if (!authLoading && !isAuthenticated) {
+  if (!isGuestLookup && !authLoading && !isAuthenticated) {
     return (
       <Navigate
         to="/auth"
@@ -69,7 +75,7 @@ export default function OrderTrackingPage() {
   return (
     <OrderTrackingView
       order={order}
-      loading={authLoading || loading}
+      loading={(!isGuestLookup && authLoading) || loading}
       error={error}
       justPlaced={justPlaced}
       onRetry={() => loadOrder()}

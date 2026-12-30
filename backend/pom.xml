@@ -8,11 +8,11 @@
 		<version>4.2.1</version>
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
-	<groupId>com.livremoiplus</groupId>
-	<artifactId>livremoiplus-backend</artifactId>
+	<groupId>com.bookme</groupId>
+	<artifactId>bookme-backend</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name>livremoiplus-backend</name>
-	<description>LivreMoiPlus REST API Backend</description>
+	<name>BookMe Backend</name>
+	<description>BookMe REST API Backend</description>
 	<url/>
 	<licenses>
 		<license/>

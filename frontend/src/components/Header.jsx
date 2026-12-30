@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
+  Bell,
   ChevronDown,
   Heart,
   Loader2,
@@ -8,6 +9,7 @@ import {
   Menu,
   Package,
   Search,
+  Settings,
   ShieldCheck,
   ShoppingCart,
   User,
@@ -20,7 +22,13 @@ import UtilityBar from './UtilityBar.jsx';
 import { useI18n } from '../context/I18nContext.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useCart } from '../context/CartContext.jsx';
-import { getCategories, searchBooks } from '../lib/api.js';
+import {
+  getCategories,
+  getNotifications,
+  markAllNotificationsRead,
+  markNotificationRead,
+  searchBooks,
+} from '../lib/api.js';
 import {
   formatCompactBadge,
   formatMad,
@@ -52,7 +60,7 @@ export default function Header() {
   const location = useLocation();
   const navigate = useNavigate();
   const { locale, setLocale, languages, t } = useI18n();
-  const { user, isAuthenticated, logout } = useAuth();
+  const { user, token, isAuthenticated, logout } = useAuth();
   const { items, subtotalMad, totalItems, clearLocalCart } = useCart();
 
   const urlQuery =
@@ -66,6 +74,9 @@ export default function Header() {
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchAttemptedQuery, setSearchAttemptedQuery] = useState('');
   const [categories, setCategories] = useState([]);
+  const [notifications, setNotifications] = useState([]);
+  const [notifUnreadOverride, setNotifUnreadOverride] = useState(null);
+  const [notifLoading, setNotifLoading] = useState(false);
   const [openMenu, setOpenMenu] = useState(null); // null | 'account' | 'basket' | 'language' | 'cat:<slug>'
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -84,6 +95,83 @@ export default function Header() {
       .catch(() => {});
     return () => controller.abort();
   }, []);
+
+  useEffect(() => {
+    if (!isAuthenticated || !token) {
+      setNotifications([]);
+      setNotifUnreadOverride(null);
+      setNotifLoading(false);
+      return undefined;
+    }
+
+    const controller = new AbortController();
+    setNotifLoading(true);
+    getNotifications(token, { signal: controller.signal })
+      .then((data) => {
+        if (controller.signal.aborted) return;
+        if (Array.isArray(data)) {
+          setNotifications(data);
+          setNotifUnreadOverride(null);
+        } else if (data && typeof data === 'object') {
+          const list = Array.isArray(data.items)
+            ? data.items
+            : Array.isArray(data.notifications)
+              ? data.notifications
+              : [];
+          setNotifications(list);
+          setNotifUnreadOverride(
+            typeof data.unreadCount === 'number' ? data.unreadCount : null,
+          );
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setNotifications([]);
+          setNotifUnreadOverride(null);
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setNotifLoading(false);
+        }
+      });
+
+    return () => controller.abort();
+  }, [openMenu, isAuthenticated, token]);
+
+  async function handleMarkNotificationRead(idOrItem) {
+    const id = idOrItem && typeof idOrItem === 'object' ? idOrItem.id : idOrItem;
+    if (!token || id === undefined || id === null) return;
+    try {
+      await markNotificationRead(token, id);
+      setNotifications((prev) =>
+        prev.map((item) =>
+          String(item.id) === String(id) ? { ...item, read: true, isRead: true } : item,
+        ),
+      );
+      setNotifUnreadOverride((prev) => (typeof prev === 'number' ? Math.max(0, prev - 1) : null));
+    } catch {
+      // Keep current notification state if request fails.
+    }
+  }
+
+  async function handleMarkAllNotificationsRead() {
+    if (!token) return;
+    try {
+      await markAllNotificationsRead(token);
+      setNotifications((prev) =>
+        prev.map((item) => ({ ...item, read: true, isRead: true })),
+      );
+      setNotifUnreadOverride(0);
+    } catch {
+      // Keep current notification state if request fails.
+    }
+  }
+
+  const unreadCount =
+    typeof notifUnreadOverride === 'number'
+      ? notifUnreadOverride
+      : notifications.filter((item) => !item.read && !item.isRead).length;
 
   useEffect(() => {
     if (location.pathname === '/catalog') {
@@ -353,9 +441,19 @@ export default function Header() {
               onClick={() => toggleMenu('account')}
               aria-expanded={openMenu === 'account'}
               aria-controls="account-dropdown"
-              className="inline-flex items-center gap-1.5 text-label-md text-white hover:text-primary-container transition-colors duration-120 py-1.5 px-2 rounded hover:bg-white/10"
+              className="relative inline-flex items-center gap-1.5 text-label-md text-white hover:text-primary-container transition-colors duration-120 py-1.5 px-2 rounded hover:bg-white/10"
             >
-              <User className="w-5 h-5" aria-hidden="true" />
+              <span className="relative inline-flex">
+                <User className="w-5 h-5" aria-hidden="true" />
+                {isAuthenticated && unreadCount > 0 && (
+                  <span
+                    aria-label={t('notifications.heading')}
+                    className="absolute -top-1.5 -end-2 min-w-[17px] h-[17px] px-1 rounded-full bg-primary text-white text-[10px] font-bold leading-none flex items-center justify-center ring-2 ring-[#111111] tabular-nums"
+                  >
+                    {unreadCount > 99 ? '99+' : unreadCount}
+                  </span>
+                )}
+              </span>
               <span className="hidden sm:inline max-w-[110px] truncate">
                 {isAuthenticated ? displayName : t('header.myAccount')}
               </span>
@@ -407,6 +505,32 @@ export default function Header() {
                         <Heart className="w-4 h-4 text-on-surface-variant" aria-hidden="true" />
                         <span>{t('header.myFavorites')}</span>
                       </Link>
+                      <Link
+                        to="/account?tab=notifications"
+                        className="px-3 py-2 rounded text-body-md text-on-surface hover:bg-surface-container transition-colors duration-120 flex items-center justify-between gap-2"
+                      >
+                        <span className="inline-flex items-center gap-2 min-w-0">
+                          <Bell
+                            className={`w-4 h-4 shrink-0 ${
+                              unreadCount > 0 ? 'text-primary' : 'text-on-surface-variant'
+                            }`}
+                            aria-hidden="true"
+                          />
+                          <span className="truncate">{t('notifications.heading')}</span>
+                        </span>
+                        {unreadCount > 0 && (
+                          <span className="px-2 py-0.5 rounded-full bg-primary text-white text-[11px] font-bold leading-none tabular-nums shrink-0">
+                            {unreadCount > 99 ? '99+' : unreadCount}
+                          </span>
+                        )}
+                      </Link>
+                      <Link
+                        to="/account?tab=preferences"
+                        className="px-3 py-2 rounded text-body-md text-on-surface hover:bg-surface-container transition-colors duration-120 inline-flex items-center gap-2"
+                      >
+                        <Settings className="w-4 h-4 text-on-surface-variant" aria-hidden="true" />
+                        <span>{t('account.preferencesTab')}</span>
+                      </Link>
                       {user.role === 'ADMIN' && (
                         <Link
                           to="/admin"
@@ -416,10 +540,12 @@ export default function Header() {
                           <span>{t('header.adminPanel')}</span>
                         </Link>
                       )}
+                    </div>
+                    <div className="pt-2 border-t border-outline-variant">
                       <button
                         type="button"
                         onClick={handleSignOut}
-                        className="px-3 py-2 rounded text-body-md text-error hover:bg-primary-container transition-colors duration-120 inline-flex items-center gap-2 text-start"
+                        className="w-full px-3 py-2 rounded text-body-md text-error hover:bg-primary-container transition-colors duration-120 inline-flex items-center gap-2 text-start"
                       >
                         <LogOut className="w-4 h-4" aria-hidden="true" />
                         <span>{t('header.signOut')}</span>
@@ -466,7 +592,7 @@ export default function Header() {
             >
               <ShoppingCart className="w-[18px] h-[18px]" aria-hidden="true" />
               <span className="hidden sm:inline">{t('header.basket')}</span>
-              {isAuthenticated && totalItems > 0 && (
+              {totalItems > 0 && (
                 <span
                   className="absolute -top-2 -end-2 min-w-[20px] h-[20px] px-1 rounded-full bg-white text-primary text-[11px] font-bold flex items-center justify-center tabular-nums shadow"
                   aria-label={String(totalItems)}
@@ -479,31 +605,25 @@ export default function Header() {
             {openMenu === 'basket' && (
               <div
                 id="basket-dropdown"
-                className="absolute end-0 mt-3 w-80 rounded-lg bg-surface border border-outline-variant shadow-lg p-4 z-50 flex flex-col gap-3"
+                className="absolute end-0 mt-3 w-80 sm:w-96 rounded-xl bg-surface border border-outline-variant shadow-xl p-4 z-50 flex flex-col gap-3 fade-in-fast"
               >
-                <div className="flex items-center justify-between pb-2 border-b border-outline-variant">
-                  <span className="text-title-md text-on-surface">
-                    {t('header.basketTitle')}
-                  </span>
-                  <span className="text-label-sm text-secondary">
+                <div className="flex items-center justify-between gap-2 pb-2 border-b border-outline-variant">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="text-title-md text-on-surface truncate">
+                      {t('header.basketTitle')}
+                    </span>
+                    {totalItems > 0 && (
+                      <span className="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant text-[11px] font-semibold tabular-nums shrink-0">
+                        {totalItems}
+                      </span>
+                    )}
+                  </div>
+                  <span className="text-label-sm text-secondary shrink-0">
                     {t('common.codReady')}
                   </span>
                 </div>
 
-                {!isAuthenticated ? (
-                  <>
-                    <p className="text-body-md text-on-surface-variant">
-                      {t('cart.signInDescription')}
-                    </p>
-                    <Link
-                      to="/auth"
-                      state={{ from: '/cart' }}
-                      className="w-full py-2.5 rounded bg-primary hover:bg-primary-hover text-on-primary text-label-md text-center transition-colors duration-120"
-                    >
-                      {t('header.signIn')}
-                    </Link>
-                  </>
-                ) : items.length === 0 ? (
+                {items.length === 0 ? (
                   <>
                     <p className="text-body-md text-on-surface-variant">
                       {t('header.emptyBasket')}
@@ -517,20 +637,41 @@ export default function Header() {
                   </>
                 ) : (
                   <>
-                    <ul className="flex flex-col gap-2 max-h-56 overflow-y-auto">
-                      {items.slice(0, 4).map((item) => (
+                    <ul className="flex flex-col gap-2 max-h-72 overflow-y-auto overscroll-contain pe-1">
+                      {items.map((item) => (
                         <li
-                          key={item.id}
-                          className="flex items-center justify-between gap-2 text-body-md"
+                          key={item.id ?? item.bookId}
+                          className="flex items-center gap-3 p-1.5 rounded-lg hover:bg-surface-container/70 transition-colors duration-120"
                         >
                           <Link
                             to={`/books/${item.bookId}`}
-                            className="text-on-surface hover:text-primary truncate flex-1"
+                            className="w-9 h-12 rounded-sm overflow-hidden bg-surface-container shrink-0"
                           >
-                            {item.quantity}× {item.title}
+                            <BookCover
+                              src={item.coverImageUrl}
+                              title={item.title}
+                              language={item.language}
+                              placeholderCompact
+                            />
                           </Link>
+
+                          <div className="flex-1 min-w-0 text-start">
+                            <Link
+                              to={`/books/${item.bookId}`}
+                              className="text-label-md text-on-surface hover:text-primary line-clamp-1 font-medium transition-colors duration-120"
+                            >
+                              {item.title}
+                            </Link>
+                            <span
+                              className="text-[11px] text-on-surface-variant tabular-nums"
+                              dir="ltr"
+                            >
+                              {item.quantity}× {formatMad(item.unitPriceMad ?? item.priceMad)}
+                            </span>
+                          </div>
+
                           <span
-                            className="text-on-surface tabular-nums font-medium shrink-0"
+                            className="text-label-md text-on-surface tabular-nums font-semibold shrink-0"
                             dir="ltr"
                           >
                             {formatMad(item.lineTotalMad)}
@@ -637,8 +778,9 @@ export default function Header() {
         categories={categories}
         activeKey={activeUtilityKey}
         openKey={openMenu?.startsWith('cat:') ? openMenu.slice(4) : null}
+        onOpenMenu={(slug) => setOpenMenu(`cat:${slug}`)}
         onToggleMenu={(slug) => toggleMenu(`cat:${slug}`)}
-        onCloseMenu={() => setOpenMenu(null)}
+        onCloseMenu={() => setOpenMenu((prev) => (prev?.startsWith('cat:') ? null : prev))}
         t={t}
       />
     </header>

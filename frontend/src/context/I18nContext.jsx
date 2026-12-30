@@ -17,7 +17,7 @@ export const LANGUAGES = [
 ];
 
 const DICTIONARIES = { en, fr, ar };
-const STORAGE_KEY = 'livremoiplus_lang';
+const STORAGE_KEY = 'bookme_lang';
 const DEFAULT_LOCALE = 'en';
 
 const I18nContext = createContext(null);

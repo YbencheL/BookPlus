@@ -28,12 +28,12 @@ export const IMAGE_TYPE_LABELS = {
 export const STORE_LOCATIONS = [
   {
     city: 'Casablanca',
-    address: '6 rue Abderrahmane Kawakib, Quartier Gauthier, Casablanca',
+    address: '123 Example Street, Casablanca',
     hours: 'Mon–Sat: 09:30 – 19:30',
   },
   {
     city: 'Rabat',
-    address: '3 avenue Atlas, Quartier Agdal, Rabat',
+    address: '456 Example Avenue, Rabat',
     hours: 'Mon–Sat: 09:30 – 19:30',
   },
 ];

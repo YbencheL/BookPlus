@@ -69,11 +69,11 @@ export default function DeliveryEstimator() {
   }
 
   return (
-    <article className="bg-surface border border-outline-variant rounded-lg p-5 flex flex-col gap-gutter-md">
+    <article className="border-t border-outline-variant/80 pt-5 flex flex-col gap-3.5">
       <header className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-2">
-          <Truck className="w-5 h-5 text-secondary shrink-0" aria-hidden="true" />
-          <h2 className="text-title-md text-on-surface">{t('delivery.title')}</h2>
+          <Truck className="w-[18px] h-[18px] text-secondary shrink-0" aria-hidden="true" />
+          <h2 className="text-title-md text-on-surface font-semibold">{t('delivery.title')}</h2>
         </div>
         <span className="text-label-sm text-secondary font-semibold">
           {t('common.codAvailable')}

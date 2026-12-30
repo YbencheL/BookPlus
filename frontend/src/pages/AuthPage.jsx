@@ -308,7 +308,7 @@ export default function AuthPage() {
           email: normalizedEmail,
           password: form.password,
           phone: form.phone.trim() || null,
-          city: form.city.trim() || null,
+          city: null,
           preferredLanguage: form.preferredLanguage || null,
         });
       } else {

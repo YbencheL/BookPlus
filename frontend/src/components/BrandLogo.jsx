@@ -5,21 +5,21 @@ export default function BrandLogo({ compact = false, dark = false }) {
       className={`inline-flex items-center select-none font-display font-bold tracking-tight ${
         compact ? 'text-[17px]' : 'text-[21px]'
       }`}
-      aria-label="LivreMoi.ma"
+      aria-label="BookMe.ma"
     >
       <span
         className={`inline-flex items-center bg-primary text-on-primary rounded px-2 ${
           compact ? 'py-0.5' : 'py-1'
         } leading-none`}
       >
-        LIVRE
+        BOOK
       </span>
       <span
         className={`inline-flex items-center pl-1.5 leading-none ${
           dark ? 'text-white' : 'text-on-surface'
         }`}
       >
-        MOI
+        ME
       </span>
       <span
         className={`font-semibold leading-none ${

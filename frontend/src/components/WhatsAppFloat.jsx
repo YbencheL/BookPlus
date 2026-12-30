@@ -1,6 +1,6 @@
 import { MessageCircle } from 'lucide-react';
 
-const WHATSAPP_URL = 'https://wa.me/212600123456';
+const WHATSAPP_URL = 'https://wa.me/212600000000';
 
 export default function WhatsAppFloat() {
   return (

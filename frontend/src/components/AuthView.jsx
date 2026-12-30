@@ -395,71 +395,34 @@ export default function AuthView({
 
             {isRegister && (
               <>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="flex flex-col gap-1.5">
-                    <label
-                      htmlFor="auth-phone"
-                      className="text-label-md text-on-surface text-start flex items-center justify-between gap-2"
-                    >
-                      <span>{t('auth.phoneLabel')}</span>
-                      <span className="text-label-sm font-normal text-on-surface-variant">
-                        {t('common.optional')}
-                      </span>
-                    </label>
-                    <input
-                      id="auth-phone"
-                      name="phone"
-                      type="tel"
-                      dir="ltr"
-                      autoComplete="tel"
-                      value={form.phone ?? ''}
-                      onChange={handleChange('phone')}
-                      placeholder={t('auth.phonePlaceholder')}
-                      aria-invalid={Boolean(getFieldError('phone'))}
-                      aria-describedby={getFieldError('phone') ? 'auth-phone-error' : undefined}
-                      className={inputClass('phone', 'tabular-nums')}
-                    />
-                    {getFieldError('phone') && (
-                      <p id="auth-phone-error" role="alert" className="text-label-sm text-error text-start">
-                        {getFieldError('phone')}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="flex flex-col gap-1.5">
-                    <label
-                      htmlFor="auth-city"
-                      className="text-label-md text-on-surface text-start flex items-center justify-between gap-2"
-                    >
-                      <span>{t('auth.cityLabel')}</span>
-                      <span className="text-label-sm font-normal text-on-surface-variant">
-                        {t('common.optional')}
-                      </span>
-                    </label>
-                    <input
-                      id="auth-city"
-                      name="city"
-                      type="text"
-                      list="auth-city-options"
-                      autoComplete="address-level2"
-                      value={form.city ?? ''}
-                      onChange={handleChange('city')}
-                      placeholder={t('auth.cityPlaceholder')}
-                      aria-invalid={Boolean(getFieldError('city'))}
-                      aria-describedby={getFieldError('city') ? 'auth-city-error' : undefined}
-                      className={inputClass('city')}
-                    />
-                    <datalist id="auth-city-options">
-                      {MOROCCAN_CITIES.map((city) => (
-                        <option key={city} value={city} />
-                      ))}
-                    </datalist>
-                    {getFieldError('city') && (
-                      <p id="auth-city-error" role="alert" className="text-label-sm text-error text-start">
-                        {getFieldError('city')}
-                      </p>
-                    )}
-                  </div>
+                <div className="flex flex-col gap-1.5">
+                  <label
+                    htmlFor="auth-phone"
+                    className="text-label-md text-on-surface text-start flex items-center justify-between gap-2"
+                  >
+                    <span>{t('auth.phoneLabel')}</span>
+                    <span className="text-label-sm font-normal text-on-surface-variant">
+                      {t('common.optional')}
+                    </span>
+                  </label>
+                  <input
+                    id="auth-phone"
+                    name="phone"
+                    type="tel"
+                    dir="ltr"
+                    autoComplete="tel"
+                    value={form.phone ?? ''}
+                    onChange={handleChange('phone')}
+                    placeholder={t('auth.phonePlaceholder')}
+                    aria-invalid={Boolean(getFieldError('phone'))}
+                    aria-describedby={getFieldError('phone') ? 'auth-phone-error' : undefined}
+                    className={inputClass('phone', 'tabular-nums')}
+                  />
+                  {getFieldError('phone') && (
+                    <p id="auth-phone-error" role="alert" className="text-label-sm text-error text-start">
+                      {getFieldError('phone')}
+                    </p>
+                  )}
                 </div>
 
                 <div className="flex flex-col gap-1.5">

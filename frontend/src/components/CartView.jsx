@@ -3,6 +3,7 @@ import {
   AlertCircle,
   Banknote,
   CreditCard,
+  Gift,
   Loader2,
   MapPin,
   Minus,
@@ -10,6 +11,7 @@ import {
   ShoppingCart,
   Trash2,
   Truck,
+  User,
 } from 'lucide-react';
 import BookCover from './BookCover.jsx';
 import { formatMad } from '../lib/format.js';
@@ -127,6 +129,17 @@ export default function CartView({
   onMakeDefaultChange,
   showNewAddressForm = true,
   onToggleNewAddressForm,
+  guestName = '',
+  onGuestNameChange,
+  guestEmail = '',
+  onGuestEmailChange,
+  guestPhone = '',
+  onGuestPhoneChange,
+  giftWrap = false,
+  onGiftWrapChange,
+  giftNote = '',
+  onGiftNoteChange,
+  giftWrapFee = 15,
   paymentMethod = 'COD',
   onPaymentChange,
   shippingFee = null,
@@ -146,39 +159,26 @@ export default function CartView({
   const totalItems = Number.isFinite(cart?.totalItems)
     ? cart.totalItems
     : items.reduce((sum, item) => sum + (Number(item?.quantity) || 0), 0);
+  const FREE_SHIPPING_THRESHOLD = 350;
   const subtotalMad = Number(cart?.subtotalMad ?? 0);
-  const numericShipping = shippingFee !== null && shippingFee !== undefined ? Number(shippingFee) : null;
-  const totalMad = Number.isFinite(numericShipping) ? subtotalMad + numericShipping : subtotalMad;
-
-  if (!isAuthenticated) {
-    return (
-      <div className="bg-surface-container rounded-lg p-8 sm:p-12 flex flex-col items-center text-center gap-4">
-        <span className="w-14 h-14 rounded-full bg-surface flex items-center justify-center text-on-surface-variant border border-outline-variant">
-          <ShoppingCart className="w-6 h-6" aria-hidden="true" />
-        </span>
-        <h1 className="font-display text-headline-md text-on-surface">
-          {t('cart.signInTitle')}
-        </h1>
-        <p className="text-body-md text-on-surface-variant max-w-md">
-          {t('cart.signInDescription')}
-        </p>
-        <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-          <Link
-            to="/auth"
-            className="px-6 py-2.5 rounded bg-primary hover:bg-primary-hover text-on-primary text-label-lg transition-colors duration-120"
-          >
-            {t('header.signIn')}
-          </Link>
-          <Link
-            to="/catalog"
-            className="px-5 py-2.5 rounded bg-surface border border-outline-variant hover:bg-surface-variant text-on-surface text-label-md transition-colors duration-120"
-          >
-            {t('common.browseCatalog')}
-          </Link>
-        </div>
-      </div>
-    );
-  }
+  const remaining = Math.max(0, FREE_SHIPPING_THRESHOLD - Number(subtotalMad || 0));
+  const freeShippingUnlocked =
+    remaining === 0 && Number(subtotalMad || 0) >= FREE_SHIPPING_THRESHOLD;
+  const progressPct = freeShippingUnlocked
+    ? 100
+    : Math.min(99, Math.floor((Number(subtotalMad || 0) / FREE_SHIPPING_THRESHOLD) * 100));
+  const numericShipping =
+    shippingFee !== null && shippingFee !== undefined ? Number(shippingFee) : null;
+  const effectiveShippingFee = freeShippingUnlocked
+    ? 0
+    : Number.isFinite(numericShipping)
+      ? numericShipping
+      : null;
+  const numericGiftFee = Number.isFinite(Number(giftWrapFee)) ? Number(giftWrapFee) : 15;
+  const appliedGiftFee = giftWrap ? numericGiftFee : 0;
+  const totalMad =
+    (effectiveShippingFee !== null ? subtotalMad + effectiveShippingFee : subtotalMad) +
+    appliedGiftFee;
 
   if (loading) {
     return (
@@ -201,12 +201,22 @@ export default function CartView({
         <p className="text-body-md text-on-surface-variant max-w-md">
           {t('cart.emptyDescription')}
         </p>
-        <Link
-          to="/catalog"
-          className="px-6 py-2.5 rounded bg-primary hover:bg-primary-hover text-on-primary text-label-lg transition-colors duration-120 mt-1"
-        >
-          {t('common.browseCatalog')}
-        </Link>
+        <div className="flex flex-wrap items-center justify-center gap-3 mt-1">
+          <Link
+            to="/catalog"
+            className="px-6 py-2.5 rounded bg-primary hover:bg-primary-hover text-on-primary text-label-lg transition-colors duration-120"
+          >
+            {t('common.browseCatalog')}
+          </Link>
+          {!isAuthenticated && (
+            <Link
+              to="/auth"
+              className="px-5 py-2.5 rounded bg-surface border border-outline-variant hover:bg-surface-variant text-on-surface text-label-md transition-colors duration-120"
+            >
+              {t('header.signIn')}
+            </Link>
+          )}
+        </div>
       </div>
     );
   }
@@ -271,9 +281,10 @@ export default function CartView({
               {items.map((item) => {
                 const qty = Number(item?.quantity) || 1;
                 const isUpdating = updatingItemId !== null && String(updatingItemId) === String(item.id);
+                const rawMaxStock = item?.availableStock ?? item?.stockQuantity;
                 const maxStock =
-                  item?.availableStock !== null && item?.availableStock !== undefined
-                    ? Number(item.availableStock)
+                  rawMaxStock !== null && rawMaxStock !== undefined
+                    ? Number(rawMaxStock)
                     : null;
                 const bookHref = item?.bookId ? `/books/${item.bookId}` : '/catalog';
 
@@ -381,6 +392,91 @@ export default function CartView({
               })}
             </ul>
           </section>
+
+          {/* Guest Contact (shown only when checking out without an account) */}
+          {!isAuthenticated && (
+            <section
+              aria-labelledby="guest-contact-heading"
+              className="bg-surface-container rounded-lg p-5 sm:p-6 flex flex-col gap-gutter-md"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2
+                  id="guest-contact-heading"
+                  className="text-title-lg text-on-surface text-start inline-flex items-center gap-2"
+                >
+                  <User className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+                  <span>{t('checkout.guestHeading')}</span>
+                </h2>
+                <p className="text-label-sm text-on-surface-variant">
+                  {t('checkout.guestSignInPrompt')}{' '}
+                  <Link
+                    to="/auth"
+                    state={{ from: '/cart' }}
+                    className="text-primary font-semibold hover:underline"
+                  >
+                    {t('header.signIn')}
+                  </Link>
+                </p>
+              </div>
+
+              <div className="bg-surface border border-outline-variant rounded-lg p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-3 gap-gutter-md items-start">
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="guest-name" className="text-label-md text-on-surface text-start">
+                    {t('checkout.guestName')}
+                  </label>
+                  <input
+                    id="guest-name"
+                    type="text"
+                    autoComplete="name"
+                    value={guestName}
+                    onChange={(event) => onGuestNameChange?.(event.target.value)}
+                    aria-invalid={Boolean(errors.guestName)}
+                    aria-describedby={errors.guestName ? 'guest-name-error' : undefined}
+                    className={inputClass('guestName')}
+                  />
+                  <FieldError id="guest-name-error" message={errors.guestName} />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="guest-email" className="text-label-md text-on-surface text-start">
+                    {t('checkout.guestEmail')}
+                  </label>
+                  <input
+                    id="guest-email"
+                    type="email"
+                    dir="ltr"
+                    autoComplete="email"
+                    value={guestEmail}
+                    onChange={(event) => onGuestEmailChange?.(event.target.value)}
+                    placeholder="name@example.com"
+                    aria-invalid={Boolean(errors.guestEmail)}
+                    aria-describedby={errors.guestEmail ? 'guest-email-error' : undefined}
+                    className={inputClass('guestEmail')}
+                  />
+                  <FieldError id="guest-email-error" message={errors.guestEmail} />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="guest-phone" className="text-label-md text-on-surface text-start">
+                    {t('checkout.guestPhone')}
+                  </label>
+                  <input
+                    id="guest-phone"
+                    type="tel"
+                    dir="ltr"
+                    autoComplete="tel"
+                    value={guestPhone}
+                    onChange={(event) => onGuestPhoneChange?.(event.target.value)}
+                    placeholder="+212 6 00 00 00 00"
+                    aria-invalid={Boolean(errors.guestPhone)}
+                    aria-describedby={errors.guestPhone ? 'guest-phone-error' : undefined}
+                    className={inputClass('guestPhone', 'tabular-nums')}
+                  />
+                  <FieldError id="guest-phone-error" message={errors.guestPhone} />
+                </div>
+              </div>
+            </section>
+          )}
 
           {/* Shipping Details */}
           <section
@@ -687,35 +783,91 @@ export default function CartView({
                   </div>
                 )}
 
-                {/* Save / Default Address Checkbox Strip */}
-                <div className="pt-3 border-t border-outline-variant flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6">
-                  <label className="inline-flex items-center gap-2.5 text-body-md text-on-surface cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      checked={Boolean(saveAddress)}
-                      onChange={(event) => onSaveAddressChange?.(event.target.checked)}
-                      className="w-4 h-4 rounded accent-primary shrink-0"
-                    />
-                    <span>{t('checkout.saveAddressToggle')}</span>
-                  </label>
+                {/* Save / Default Address Checkbox Strip (authenticated users only) */}
+                {isAuthenticated && (
+                  <div className="pt-3 border-t border-outline-variant flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6">
+                    <label className="inline-flex items-center gap-2.5 text-body-md text-on-surface cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(saveAddress)}
+                        onChange={(event) => onSaveAddressChange?.(event.target.checked)}
+                        className="w-4 h-4 rounded accent-primary shrink-0"
+                      />
+                      <span>{t('checkout.saveAddressToggle')}</span>
+                    </label>
 
-                  <label
-                    className={`inline-flex items-center gap-2.5 text-body-md select-none ${
-                      saveAddress
-                        ? 'text-on-surface cursor-pointer'
-                        : 'text-on-surface-variant/60 cursor-not-allowed'
-                    }`}
+                    <label
+                      className={`inline-flex items-center gap-2.5 text-body-md select-none ${
+                        saveAddress
+                          ? 'text-on-surface cursor-pointer'
+                          : 'text-on-surface-variant/60 cursor-not-allowed'
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={Boolean(saveAddress && makeDefaultAddress)}
+                        disabled={!saveAddress}
+                        onChange={(event) => onMakeDefaultChange?.(event.target.checked)}
+                        className="w-4 h-4 rounded accent-primary shrink-0 disabled:opacity-50"
+                      />
+                      <span>{t('checkout.makeDefaultToggle')}</span>
+                    </label>
+                  </div>
+                )}
+              </div>
+            )}
+          </section>
+
+          {/* Gift Wrapping Option */}
+          <section
+            aria-labelledby="gift-wrap-heading"
+            className="bg-surface-container rounded-lg p-5 sm:p-6 flex flex-col gap-3"
+          >
+            <label className="flex items-start gap-3 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={Boolean(giftWrap)}
+                onChange={(event) => onGiftWrapChange?.(event.target.checked)}
+                className="mt-1 w-4 h-4 rounded accent-primary shrink-0"
+              />
+              <span className="flex-1 min-w-0 flex flex-col gap-0.5 text-start">
+                <span className="flex flex-wrap items-center gap-2">
+                  <Gift className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+                  <span id="gift-wrap-heading" className="text-title-md text-on-surface">
+                    {t('checkout.giftWrapLabel')}
+                  </span>
+                  <span
+                    className="px-2 py-0.5 rounded-full bg-surface border border-outline-variant text-label-sm font-semibold text-on-surface tabular-nums"
+                    dir="ltr"
                   >
-                    <input
-                      type="checkbox"
-                      checked={Boolean(saveAddress && makeDefaultAddress)}
-                      disabled={!saveAddress}
-                      onChange={(event) => onMakeDefaultChange?.(event.target.checked)}
-                      className="w-4 h-4 rounded accent-primary shrink-0 disabled:opacity-50"
-                    />
-                    <span>{t('checkout.makeDefaultToggle')}</span>
-                  </label>
-                </div>
+                    +{formatMad(numericGiftFee)}
+                  </span>
+                </span>
+                <span className="text-body-md text-on-surface-variant">
+                  {t('checkout.giftWrapNote')}
+                </span>
+              </span>
+            </label>
+
+            {giftWrap && (
+              <div className="flex flex-col gap-1.5 ps-7">
+                <label
+                  htmlFor="checkout-gift-note"
+                  className="text-label-md text-on-surface text-start flex items-center justify-between gap-2"
+                >
+                  <span>{t('checkout.giftNoteLabel')}</span>
+                  <span className="text-label-sm font-normal text-on-surface-variant">
+                    {t('common.optional')}
+                  </span>
+                </label>
+                <textarea
+                  id="checkout-gift-note"
+                  rows={2}
+                  maxLength={250}
+                  value={giftNote}
+                  onChange={(event) => onGiftNoteChange?.(event.target.value)}
+                  className={inputClass('giftNote')}
+                />
               </div>
             )}
           </section>
@@ -791,6 +943,47 @@ export default function CartView({
             {t('checkout.summaryHeading')}
           </h2>
 
+          {/* Free-Shipping Progress Bar */}
+          <div className="bg-surface border border-outline-variant rounded-md p-3 flex flex-col gap-2">
+            <div className="flex items-start gap-2">
+              <Truck
+                className={`w-4 h-4 shrink-0 mt-0.5 rtl-flip ${
+                  freeShippingUnlocked ? 'text-secondary' : 'text-primary'
+                }`}
+                aria-hidden="true"
+              />
+              <p
+                className={`text-label-sm font-semibold text-start leading-snug ${
+                  freeShippingUnlocked ? 'text-secondary' : 'text-on-surface'
+                }`}
+              >
+                {freeShippingUnlocked
+                  ? t('cart.freeShippingUnlocked')
+                  : t('cart.freeShippingRemaining', { amount: formatMad(remaining) })}
+              </p>
+            </div>
+
+            <div
+              role="progressbar"
+              aria-valuenow={progressPct}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label={
+                freeShippingUnlocked
+                  ? t('cart.freeShippingUnlocked')
+                  : t('cart.freeShippingRemaining', { amount: formatMad(remaining) })
+              }
+              className="h-2 rounded-full bg-surface-container overflow-hidden"
+            >
+              <div
+                className={`h-full rounded-full transition-all duration-300 ${
+                  freeShippingUnlocked ? 'bg-secondary' : 'bg-primary'
+                }`}
+                style={{ width: `${progressPct}%` }}
+              />
+            </div>
+          </div>
+
           <div className="flex flex-col gap-2.5">
             <div className="flex items-center justify-between gap-2">
               <span className="text-body-md text-on-surface-variant">
@@ -804,12 +997,26 @@ export default function CartView({
               <span className="text-body-md text-on-surface-variant">
                 {t('checkout.shippingFee')}
               </span>
-              <span className="text-label-lg text-on-surface tabular-nums" dir="ltr">
-                {numericShipping !== null && Number.isFinite(numericShipping)
-                  ? formatMad(numericShipping)
-                  : '—'}
+              <span
+                className={`text-label-lg tabular-nums ${
+                  freeShippingUnlocked ? 'text-secondary font-semibold' : 'text-on-surface'
+                }`}
+                dir="ltr"
+              >
+                {effectiveShippingFee !== null ? formatMad(effectiveShippingFee) : '—'}
               </span>
             </div>
+            {giftWrap && (
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-body-md text-on-surface-variant inline-flex items-center gap-1.5">
+                  <Gift className="w-3.5 h-3.5 text-primary shrink-0" aria-hidden="true" />
+                  <span>{t('checkout.giftWrapLabel')}</span>
+                </span>
+                <span className="text-label-lg text-on-surface tabular-nums" dir="ltr">
+                  {formatMad(numericGiftFee)}
+                </span>
+              </div>
+            )}
             <div className="h-px bg-outline-variant my-1" />
             <div className="flex items-center justify-between gap-2">
               <span className="text-title-md text-on-surface">

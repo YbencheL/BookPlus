@@ -11,9 +11,12 @@ import BookCard from '../components/BookCard.jsx';
 import BookCardSkeleton from '../components/BookCardSkeleton.jsx';
 import BookCover from '../components/BookCover.jsx';
 import { EmptyState, ErrorBanner } from '../components/ErrorBanner.jsx';
+import RecentlyViewedStrip from '../components/RecentlyViewedStrip.jsx';
 import { useI18n } from '../context/I18nContext.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
 import { searchBooks } from '../lib/api.js';
 import { formatMad, getBookPath, joinAuthors } from '../lib/format.js';
+import { clearRecentlyViewed, getRecentlyViewed } from '../lib/recentlyViewed.js';
 
 const HERO_SLIDES = [
   {
@@ -47,6 +50,8 @@ const HERO_STACK_TRANSFORMS = [
 
 export default function HomePage() {
   const { t } = useI18n();
+  const { user } = useAuth();
+  const currentUserId = user?.id ?? null;
 
   const [books, setBooks] = useState([]);
   const [booksLoading, setBooksLoading] = useState(true);
@@ -55,6 +60,79 @@ export default function HomePage() {
 
   const [heroIndex, setHeroIndex] = useState(0);
   const [heroHovered, setHeroHovered] = useState(false);
+  const [recentlyViewed, setRecentlyViewed] = useState(() => getRecentlyViewed(currentUserId));
+  const [similarRecentBooks, setSimilarRecentBooks] = useState([]);
+
+  useEffect(() => {
+    setRecentlyViewed(getRecentlyViewed(currentUserId));
+  }, [currentUserId]);
+
+  useEffect(() => {
+    if (recentlyViewed.length === 0 || recentlyViewed.length >= 5) {
+      setSimilarRecentBooks([]);
+      return undefined;
+    }
+
+    const controller = new AbortController();
+    const anchor = recentlyViewed[0];
+    const needed = 8;
+    const seen = new Set(recentlyViewed.map((b) => String(b.id)));
+    const authorName =
+      typeof anchor?.authors?.[0] === 'string'
+        ? anchor.authors[0]
+        : anchor?.authors?.[0]?.name || '';
+
+    async function loadSimilar() {
+      const collected = [];
+      const appendUnique = (items) => {
+        for (const item of items) {
+          if (!item || item.id === undefined) continue;
+          const key = String(item.id);
+          if (seen.has(key)) continue;
+          seen.add(key);
+          collected.push(item);
+          if (collected.length >= needed) break;
+        }
+      };
+
+      if (authorName) {
+        try {
+          const res = await searchBooks({ author: authorName, size: 8 }, { signal: controller.signal });
+          appendUnique(Array.isArray(res?.content) ? res.content : []);
+        } catch {
+          // Fall through to language/newest query.
+        }
+      }
+      if (collected.length < needed && anchor?.language) {
+        try {
+          const res = await searchBooks(
+            { languages: [anchor.language], size: 10 },
+            { signal: controller.signal },
+          );
+          appendUnique(Array.isArray(res?.content) ? res.content : []);
+        } catch {
+          // Fall through to newest query.
+        }
+      }
+      if (collected.length < needed) {
+        try {
+          const res = await searchBooks(
+            { sort: 'newest', size: 10 },
+            { signal: controller.signal },
+          );
+          appendUnique(Array.isArray(res?.content) ? res.content : []);
+        } catch {
+          // Leave whatever we collected.
+        }
+      }
+      if (!controller.signal.aborted) {
+        setSimilarRecentBooks(collected.slice(0, needed));
+      }
+    }
+
+    loadSimilar();
+    return () => controller.abort();
+  }, [recentlyViewed]);
 
   const loadBooks = useCallback(async (signal) => {
     setBooksLoading(true);
@@ -364,6 +442,18 @@ export default function HomePage() {
         </div>
       </div>
 
+      {/* Recently Viewed + Similar Picks (auto-hides when empty) */}
+      <RecentlyViewedStrip
+        books={recentlyViewed}
+        similarBooks={similarRecentBooks}
+        onClear={() => {
+          clearRecentlyViewed(currentUserId);
+          setRecentlyViewed([]);
+          setSimilarRecentBooks([]);
+        }}
+        t={t}
+      />
+
       {/* Curated 5-Column Rows matching Stitch HomeV2.png (Full width for crisp breathing room) */}
       {curatedRows.length > 0 ? (
         <div className="flex flex-col gap-gutter-xl">
@@ -376,9 +466,13 @@ export default function HomePage() {
               <div className="flex items-center justify-between gap-gutter-md">
                 <h2
                   id={`row-heading-${row.key}`}
-                  className="text-headline-sm font-bold text-on-surface"
+                  className="flex items-center gap-2.5 text-headline-sm font-bold text-on-surface"
                 >
-                  {t(row.titleKey)}
+                  <span
+                    className="w-1 h-5 rounded-full bg-primary shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span>{t(row.titleKey)}</span>
                 </h2>
                 <Link
                   to={row.to}
@@ -483,48 +577,44 @@ export default function HomePage() {
         </section>
       )}
 
-      {/* 3-Column Trust & Delivery Strip matching Stitch HomeV2.png */}
+      {/* Seamless 3-Column Trust & Delivery Band */}
       <section
         aria-label={t('home.trust.ariaLabel')}
-        className="border-t border-outline-variant py-8 grid grid-cols-1 md:grid-cols-3 gap-gutter-lg"
+        className="mt-8 bg-gradient-to-b from-surface-container/60 to-transparent pt-10 pb-8 px-4 sm:px-8"
       >
-        <div className="flex items-start gap-4">
-          <div className="w-11 h-11 rounded-lg bg-primary-container flex items-center justify-center shrink-0">
-            <Truck className="w-[22px] h-[22px] text-primary" aria-hidden="true" />
-          </div>
-          <div className="flex flex-col gap-1">
-            <h3 className="text-title-md text-on-surface font-semibold">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <div className="flex flex-col items-center text-center gap-3 md:px-8">
+            <span className="w-12 h-12 rounded-full bg-primary-container/90 text-primary flex items-center justify-center shrink-0">
+              <Truck className="w-[22px] h-[22px]" aria-hidden="true" />
+            </span>
+            <h3 className="text-title-md text-on-surface font-semibold tracking-tight">
               {t('home.trust.deliveryTitle')}
             </h3>
-            <p className="text-body-sm text-on-surface-variant">
+            <p className="text-body-md text-on-surface-variant leading-relaxed max-w-[260px]">
               {t('home.trust.deliveryDesc')}
             </p>
           </div>
-        </div>
 
-        <div className="flex items-start gap-4">
-          <div className="w-11 h-11 rounded-lg bg-primary-container flex items-center justify-center shrink-0">
-            <CreditCard className="w-[22px] h-[22px] text-primary" aria-hidden="true" />
-          </div>
-          <div className="flex flex-col gap-1">
-            <h3 className="text-title-md text-on-surface font-semibold">
+          <div className="flex flex-col items-center text-center gap-3 md:px-8">
+            <span className="w-12 h-12 rounded-full bg-primary-container/90 text-primary flex items-center justify-center shrink-0">
+              <CreditCard className="w-[22px] h-[22px]" aria-hidden="true" />
+            </span>
+            <h3 className="text-title-md text-on-surface font-semibold tracking-tight">
               {t('home.trust.codTitle')}
             </h3>
-            <p className="text-body-sm text-on-surface-variant">
+            <p className="text-body-md text-on-surface-variant leading-relaxed max-w-[260px]">
               {t('home.trust.codDesc')}
             </p>
           </div>
-        </div>
 
-        <div className="flex items-start gap-4">
-          <div className="w-11 h-11 rounded-lg bg-primary-container flex items-center justify-center shrink-0">
-            <Camera className="w-[22px] h-[22px] text-primary" aria-hidden="true" />
-          </div>
-          <div className="flex flex-col gap-1">
-            <h3 className="text-title-md text-on-surface font-semibold">
+          <div className="flex flex-col items-center text-center gap-3 md:px-8">
+            <span className="w-12 h-12 rounded-full bg-primary-container/90 text-primary flex items-center justify-center shrink-0">
+              <Camera className="w-[22px] h-[22px]" aria-hidden="true" />
+            </span>
+            <h3 className="text-title-md text-on-surface font-semibold tracking-tight">
               {t('home.trust.photosTitle')}
             </h3>
-            <p className="text-body-sm text-on-surface-variant">
+            <p className="text-body-md text-on-surface-variant leading-relaxed max-w-[260px]">
               {t('home.trust.photosDesc')}
             </p>
           </div>

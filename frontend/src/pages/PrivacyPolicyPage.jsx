@@ -37,7 +37,7 @@ export default function PrivacyPolicyPage() {
           <p className="text-body-lg text-on-surface-variant text-pretty">
             {t('privacy.s4BodyPrefix')}{' '}
             <a
-              href="mailto:contact@livremoi.ma"
+              href="mailto:contact@bookme.ma"
               dir="ltr"
               className="text-primary hover:underline"
             >

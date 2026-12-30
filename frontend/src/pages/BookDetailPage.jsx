@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
+  Bookmark,
   CheckCircle2,
   ChevronRight,
   Heart,
@@ -9,20 +10,27 @@ import {
   XCircle,
 } from 'lucide-react';
 import BookCover from '../components/BookCover.jsx';
-import DeliveryEstimator from '../components/DeliveryEstimator.jsx';
 import { EmptyState, ErrorBanner } from '../components/ErrorBanner.jsx';
 import IrlGallery from '../components/IrlGallery.jsx';
+import StickyBuyBar from '../components/StickyBuyBar.jsx';
+import StockAlertBox from '../components/StockAlertBox.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useCart } from '../context/CartContext.jsx';
 import { useI18n } from '../context/I18nContext.jsx';
+import { useToast } from '../context/ToastContext.jsx';
 import {
+  addBookToReadingList,
   addToWishlist,
   getBookById,
   getBookByIsbn,
+  getReadingLists,
   getWishlist,
   removeFromWishlist,
   searchBooks,
+  subscribeStockAlert,
 } from '../lib/api.js';
+import { recordRecentlyViewed } from '../lib/recentlyViewed.js';
+import { isValidEmail, normalizeEmail } from '../lib/validation.js';
 import {
   formatCompactBadge,
   formatFormatLabel,
@@ -42,8 +50,9 @@ export default function BookDetailPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const { t } = useI18n();
-  const { token, isAuthenticated } = useAuth();
+  const { user, token, isAuthenticated } = useAuth();
   const { addItem } = useCart();
+  const { showToast } = useToast();
   const [book, setBook] = useState(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
@@ -52,9 +61,51 @@ export default function BookDetailPage() {
   const [addedToCart, setAddedToCart] = useState(false);
   const [wishlisted, setWishlisted] = useState(false);
   const [wishlistBusy, setWishlistBusy] = useState(false);
+  const [readingLists, setReadingLists] = useState([]);
+  const [showListMenu, setShowListMenu] = useState(false);
+  const [addingListId, setAddingListId] = useState(null);
   const [actionError, setActionError] = useState(null);
   const [relatedBooks, setRelatedBooks] = useState([]);
+  const [stockEmail, setStockEmail] = useState(() => user?.email || '');
+  const [alertBusy, setAlertBusy] = useState(false);
+  const [alertSuccess, setAlertSuccess] = useState('');
+  const [alertError, setAlertError] = useState('');
+  const [showStickyBuy, setShowStickyBuy] = useState(false);
   const addedTimerRef = useRef(null);
+  const buyBoxRef = useRef(null);
+  const listMenuRef = useRef(null);
+
+  useEffect(() => {
+    if (!book?.id || typeof IntersectionObserver === 'undefined') {
+      setShowStickyBuy(false);
+      return undefined;
+    }
+    const el = buyBoxRef.current;
+    if (!el) {
+      setShowStickyBuy(false);
+      return undefined;
+    }
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setShowStickyBuy(!entry.isIntersecting && entry.boundingClientRect.top < 0);
+      },
+      { threshold: 0 },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [book?.id]);
+
+  useEffect(() => {
+    if (user?.email) {
+      setStockEmail((prev) => prev || user.email);
+    }
+  }, [user?.email]);
+
+  useEffect(() => {
+    setAlertSuccess('');
+    setAlertError('');
+  }, [book?.id]);
 
   useEffect(() => {
     return () => {
@@ -74,6 +125,9 @@ export default function BookDetailPage() {
           ? await getBookByIsbn(isbn, { signal })
           : await getBookById(id, { signal });
         setBook(result);
+        if (result) {
+          recordRecentlyViewed(result, user?.id);
+        }
       } catch (err) {
         if (err.name === 'AbortError') return;
         if (err.status === 404) {
@@ -87,7 +141,7 @@ export default function BookDetailPage() {
         }
       }
     },
-    [id, isbn],
+    [id, isbn, user?.id],
   );
 
   useEffect(() => {
@@ -120,6 +174,8 @@ export default function BookDetailPage() {
   useEffect(() => {
     if (!isAuthenticated || !token || !book?.id) {
       setWishlisted(false);
+      setReadingLists([]);
+      setShowListMenu(false);
       return;
     }
     const controller = new AbortController();
@@ -130,19 +186,53 @@ export default function BookDetailPage() {
         }
       })
       .catch(() => {});
+    getReadingLists(token, { signal: controller.signal })
+      .then((data) => {
+        if (!controller.signal.aborted) {
+          setReadingLists(Array.isArray(data) ? data : []);
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setReadingLists([]);
+        }
+      });
     return () => controller.abort();
   }, [isAuthenticated, token, book?.id]);
 
-  async function handleAddToCart() {
-    if (!isAuthenticated) {
-      navigate('/auth', { state: { from: location.pathname } });
-      return;
+  useEffect(() => {
+    if (!showListMenu) return undefined;
+    function handleOutsideClick(event) {
+      if (listMenuRef.current && !listMenuRef.current.contains(event.target)) {
+        setShowListMenu(false);
+      }
     }
+    function handleKeyDown(event) {
+      if (event.key === 'Escape') {
+        setShowListMenu(false);
+      }
+    }
+    document.addEventListener('mousedown', handleOutsideClick);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [showListMenu]);
+
+  async function handleAddToCart() {
+    if (!book?.inStock || addingToCart) return;
     setActionError(null);
     setAddingToCart(true);
     try {
-      await addItem(book.id, 1);
+      await addItem(book.id, 1, book);
       setAddedToCart(true);
+      showToast({
+        message: t('toast.addedToCart'),
+        variant: 'success',
+        actionLabel: t('toast.viewBasket'),
+        actionTo: '/cart',
+      });
       if (addedTimerRef.current) {
         window.clearTimeout(addedTimerRef.current);
       }
@@ -151,6 +241,29 @@ export default function BookDetailPage() {
       setActionError(err.message || t('common.somethingWentWrong'));
     } finally {
       setAddingToCart(false);
+    }
+  }
+
+  async function handleStockAlert(event) {
+    if (event && typeof event.preventDefault === 'function') {
+      event.preventDefault();
+    }
+    const normalized = normalizeEmail(stockEmail);
+    setAlertSuccess('');
+    setAlertError('');
+    if (!isValidEmail(normalized)) {
+      setAlertError(t('auth.invalidEmail'));
+      return;
+    }
+
+    setAlertBusy(true);
+    try {
+      await subscribeStockAlert(book.id, normalized);
+      setAlertSuccess(t('stockAlert.success'));
+    } catch (err) {
+      setAlertError(err.message || t('stockAlert.error'));
+    } finally {
+      setAlertBusy(false);
     }
   }
 
@@ -173,6 +286,42 @@ export default function BookDetailPage() {
       setActionError(err.message || t('common.somethingWentWrong'));
     } finally {
       setWishlistBusy(false);
+    }
+  }
+
+  async function handleAddToList(listId) {
+    if (!isAuthenticated || !token || !book?.id || addingListId !== null) return;
+    setActionError(null);
+    setAddingListId(listId);
+    try {
+      await addBookToReadingList(token, listId, book.id);
+      setReadingLists((prev) =>
+        prev.map((list) => {
+          if (String(list.id) !== String(listId)) return list;
+          const existingBooks = Array.isArray(list.books) ? list.books : [];
+          const alreadyAdded = existingBooks.some(
+            (item) => String(item.bookId ?? item.id) === String(book.id),
+          );
+          if (alreadyAdded) return list;
+          return {
+            ...list,
+            books: [...existingBooks, book],
+            bookCount:
+              typeof list.bookCount === 'number' ? list.bookCount + 1 : existingBooks.length + 1,
+          };
+        }),
+      );
+      setShowListMenu(false);
+      showToast({
+        message: t('lists.addedToList'),
+        variant: 'success',
+        actionLabel: t('account.listsTab'),
+        actionTo: '/account?tab=lists',
+      });
+    } catch (err) {
+      setActionError(err.message || t('common.somethingWentWrong'));
+    } finally {
+      setAddingListId(null);
     }
   }
 
@@ -343,15 +492,18 @@ export default function BookDetailPage() {
           {firstAuthor && relatedBooks.length > 0 && (
             <section
               aria-labelledby="more-from-author-heading"
-              className="bg-surface-container rounded-lg p-5 flex flex-col gap-gutter-md"
+              className="rounded-2xl bg-surface-container/70 p-5 sm:p-6 flex flex-col gap-4"
             >
               <div className="flex items-center justify-between gap-3 flex-wrap">
-                <h2
-                  id="more-from-author-heading"
-                  className="text-title-md text-on-surface"
-                >
-                  {t('bookDetail.moreFromAuthor', { author: firstAuthor })}
-                </h2>
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="w-1 h-5 rounded-full bg-primary shrink-0" aria-hidden="true" />
+                  <h2
+                    id="more-from-author-heading"
+                    className="text-title-md text-on-surface font-semibold"
+                  >
+                    {t('bookDetail.moreFromAuthor', { author: firstAuthor })}
+                  </h2>
+                </div>
                 <Link
                   to={`/catalog?author=${encodeURIComponent(firstAuthor)}`}
                   className="inline-flex items-center gap-1 text-label-md text-primary hover:underline"
@@ -361,24 +513,24 @@ export default function BookDetailPage() {
                 </Link>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                 {relatedBooks.map((item) => (
                   <Link
                     key={item.id}
                     to={getBookPath(item)}
-                    className="group bg-surface rounded-md p-2.5 flex flex-col gap-2 border border-outline-variant/60 hover:border-primary/40 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-150"
+                    className="group flex flex-col gap-2"
                   >
-                    <div className="relative aspect-[3/4] rounded bg-surface-container overflow-hidden">
+                    <div className="relative aspect-[3/4] rounded-md bg-surface-container overflow-hidden shadow-sm transition-all duration-200 group-hover:-translate-y-0.5 group-hover:shadow-md">
                       <BookCover
                         src={item.coverImageUrl}
                         alt={item.title}
                         title={item.title}
                         language={item.language}
                         placeholderCompact
-                        className="w-full h-full object-cover"
+                        className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-[1.03]"
                       />
                       {item.format && (
-                        <span className="absolute top-1.5 end-1.5 px-1.5 py-0.5 rounded bg-surface/90 text-on-surface text-[10px] font-semibold ring-1 ring-black/10">
+                        <span className="absolute top-1.5 end-1.5 px-1.5 py-0.5 rounded bg-surface/90 text-on-surface text-[10px] font-semibold">
                           {formatCompactBadge(item.format)}
                         </span>
                       )}
@@ -440,8 +592,8 @@ export default function BookDetailPage() {
             </div>
           </div>
 
-          {/* Price & Stock Readiness */}
-          <div className="p-5 bg-surface border border-outline-variant rounded-lg flex flex-col gap-gutter-md">
+          {/* Price & Stock Readiness — Borderless editorial block */}
+          <div className="pt-4 flex flex-col gap-5">
             <div className="flex items-center justify-between gap-gutter-md flex-wrap">
               <div className="flex items-baseline gap-2">
                 <span className="text-headline-lg text-on-surface tabular-nums" dir="ltr">
@@ -472,7 +624,7 @@ export default function BookDetailPage() {
             </div>
 
             {/* Real Cart & Wishlist actions */}
-            <div className="flex flex-col sm:flex-row gap-gutter-sm">
+            <div ref={buyBoxRef} className="flex flex-col sm:flex-row gap-gutter-sm">
               <button
                 type="button"
                 onClick={handleAddToCart}
@@ -517,32 +669,97 @@ export default function BookDetailPage() {
                 </span>
               </button>
             </div>
+            {isAuthenticated && readingLists.length > 0 && (
+              <div ref={listMenuRef} className="relative self-start">
+                <button
+                  type="button"
+                  onClick={() => setShowListMenu((prev) => !prev)}
+                  aria-expanded={showListMenu}
+                  aria-haspopup="menu"
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded border border-outline-variant bg-surface hover:bg-surface-container text-on-surface text-label-md transition-colors duration-120"
+                >
+                  <Bookmark className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>{t('lists.addToList')}</span>
+                </button>
+                {showListMenu && (
+                  <div
+                    role="menu"
+                    className="absolute z-20 mt-2 start-0 min-w-[220px] rounded-lg border border-outline-variant bg-surface shadow-lg p-1.5 flex flex-col gap-1"
+                  >
+                    {readingLists.map((list) => {
+                      const listBooks = Array.isArray(list.books) ? list.books : [];
+                      const inList = listBooks.some(
+                        (item) => String(item.bookId ?? item.id) === String(book.id),
+                      );
+                      const count =
+                        typeof list.bookCount === 'number' ? list.bookCount : listBooks.length;
+                      const busy = String(addingListId) === String(list.id);
+
+                      return (
+                        <button
+                          key={list.id}
+                          type="button"
+                          role="menuitem"
+                          disabled={addingListId !== null}
+                          onClick={() => handleAddToList(list.id)}
+                          className="w-full px-3 py-2 rounded-md text-start text-body-md text-on-surface hover:bg-surface-container disabled:opacity-60 flex items-center justify-between gap-3 transition-colors duration-120"
+                        >
+                          <span className="truncate">{list.name}</span>
+                          <span className="inline-flex items-center gap-1.5 text-label-sm text-on-surface-variant shrink-0">
+                            {busy ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                            ) : inList ? (
+                              <CheckCircle2
+                                className="w-3.5 h-3.5 text-secondary"
+                                aria-hidden="true"
+                              />
+                            ) : null}
+                            <span>{count}</span>
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
             {actionError && (
               <p role="alert" className="text-label-sm text-error">
                 {actionError}
               </p>
             )}
-            {!isAuthenticated && (
-              <p className="text-label-sm text-on-surface-variant">
-                {t('bookDetail.signInToBuy')}
-              </p>
+            {!book.inStock && (
+              <StockAlertBox
+                email={stockEmail}
+                onEmailChange={(val) => {
+                  setStockEmail(val);
+                  if (alertError) setAlertError('');
+                  if (alertSuccess) setAlertSuccess('');
+                }}
+                onSubmit={handleStockAlert}
+                submitting={alertBusy}
+                success={alertSuccess}
+                error={alertError}
+                t={t}
+              />
             )}
           </div>
 
-          {/* City Delivery Estimator */}
-          <DeliveryEstimator />
 
-          {/* Physical Specifications Grid */}
+          {/* Physical Specifications — Borderless publisher colophon */}
           <section
             aria-labelledby="specs-heading"
-            className="bg-surface border border-outline-variant rounded-lg p-5 flex flex-col gap-gutter-md"
+            className="pt-6 flex flex-col gap-3"
           >
-            <h2 id="specs-heading" className="text-title-md text-on-surface">
+            <h2 id="specs-heading" className="text-title-md text-on-surface font-semibold">
               {t('bookDetail.specsHeading')}
             </h2>
-            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-gutter-lg gap-y-gutter-md">
+            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-gutter-lg gap-y-4">
               {specs.map((spec) => (
-                <div key={spec.label} className="flex flex-col gap-0.5 min-w-0">
+                <div
+                  key={spec.label}
+                  className="flex flex-col gap-0.5 min-w-0"
+                >
                   <dt className="text-label-sm text-on-surface-variant">{spec.label}</dt>
                   <dd
                     dir={spec.ltr ? 'ltr' : undefined}
@@ -562,7 +779,7 @@ export default function BookDetailPage() {
       {/* Below the Fold: Full Synopsis ONLY */}
       <section
         aria-labelledby="synopsis-heading"
-        className="pt-gutter-xl border-t border-outline-variant flex flex-col gap-gutter-md max-w-3xl"
+        className="pt-8 flex flex-col gap-gutter-md max-w-3xl"
       >
         <h2 id="synopsis-heading" className="text-headline-md text-on-surface">
           {t('bookDetail.synopsisHeading')}
@@ -609,6 +826,14 @@ export default function BookDetailPage() {
           </div>
         )}
       </section>
+
+      <StickyBuyBar
+        visible={showStickyBuy}
+        book={book}
+        adding={addingToCart}
+        onAddToCart={handleAddToCart}
+        t={t}
+      />
     </div>
   );
 }

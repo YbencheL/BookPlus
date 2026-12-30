@@ -1,6 +1,6 @@
 {
   "common": {
-    "brandName": "LivreMoi.ma",
+    "brandName": "BookMe.ma",
     "brandTagline": "Librairie en ligne au Maroc",
     "inStock": "En stock",
     "inStockReady": "En stock — Prêt à être expédié",
@@ -114,8 +114,8 @@
   "footer": {
     "description": "Votre librairie en ligne au Maroc pour la littérature, les classiques, la science-fiction, la jeunesse et les auteurs marocains.",
     "bookstoresHeading": "Nos librairies",
-    "casablancaAddress": "Casablanca : 6 rue Abderrahmane Kawakib, Gauthier",
-    "rabatAddress": "Rabat : 3 avenue Atlas, Agdal",
+    "casablancaAddress": "Casablanca : 123 rue Exemple, Casablanca",
+    "rabatAddress": "Rabat : 456 avenue Exemple, Rabat",
     "infoHeading": "Navigation",
     "infoAriaLabel": "Liens du pied de page",
     "aboutLink": "À propos",
@@ -130,10 +130,10 @@
     "privacyLink": "Politique de confidentialité",
     "catalogLink": "Parcourir le catalogue",
     "customerCareHeading": "Service client",
-    "email": "contact@livremoi.ma",
+    "email": "contact@bookme.ma",
     "hours": "Lun–Sam 09h30–19h30",
     "whatsappSupport": "Support WhatsApp",
-    "copyright": "© 2026 LivreMoiPlus Maroc. Tous droits réservés.",
+    "copyright": "© 2026 BookMe Maroc. Tous droits réservés.",
     "citiesFooter": "Casablanca  •  Rabat  •  Marrakech",
     "paymentsAccepted": "Paiement à la livraison et cartes bancaires marocaines acceptés"
   },
@@ -175,7 +175,7 @@
       "pauseCarousel": "Mettre le diaporama en pause",
       "slides": {
         "slide1": {
-          "badge": "Voir les livres en vrai — Nouveau sur LivreMoi.ma",
+          "badge": "Voir les livres en vrai — Nouveau sur BookMe.ma",
           "title": "Idées cadeaux & Nouveautés au Maroc",
           "desc": "De vraies photos prises en studio de chaque livre avant votre commande. Livraison en 24–72h partout au Maroc avec paiement à la livraison.",
           "cta": "Parcourir le catalogue"
@@ -240,6 +240,40 @@
   "whatsapp": {
     "supportLabel": "Support WhatsApp"
   },
+  "recentViewed": {
+    "title": "Consultés récemment",
+    "clear": "Effacer l'historique",
+    "similarBadge": "Similaire",
+    "youMayLike": "Vous aimerez aussi",
+    "continueTitle": "Poursuivre la découverte",
+    "continueDesc": "Parcourez des milliers d'éditions françaises, anglaises, arabes et marocaines.",
+    "browseAll": "Voir le catalogue"
+  },
+  "quickPreview": {
+    "trigger": "Aperçu rapide",
+    "close": "Fermer l'aperçu",
+    "viewDetails": "Voir la fiche complète",
+    "noSynopsis": "Les détails complets et caractéristiques sont disponibles sur la fiche du livre."
+  },
+  "theme": {
+    "paperMode": "Mode papier chaud",
+    "paperModeHint": "Fond crème doux pour une lecture confortable"
+  },
+  "stockAlert": {
+    "heading": "Me prévenir dès le retour en stock",
+    "desc": "Laissez votre e-mail et nous vous avertirons dès que cette édition sera disponible.",
+    "placeholder": "vous@exemple.ma",
+    "submit": "M'alerter",
+    "submitting": "Enregistrement...",
+    "success": "Vous êtes inscrit à l'alerte de réassort !",
+    "error": "Impossible d'enregistrer l'alerte. Veuillez réessayer."
+  },
+  "notifications": {
+    "heading": "Notifications",
+    "empty": "Aucune nouvelle notification.",
+    "markAllRead": "Tout marquer comme lu",
+    "unreadCount": "{{count}} non lue(s)"
+  },
   "catalog": {
     "headingAll": "Tous les livres",
     "headingSearch": "Résultats pour « {{query}} »",
@@ -271,6 +305,8 @@
     "chipAuthor": "Auteur : {{author}}",
     "allAuthors": "Tous les auteurs",
     "noAuthorsFound": "Aucun auteur trouvé.",
+    "categorySearchPlaceholder": "Rechercher une catégorie...",
+    "noCategoriesFound": "Aucune catégorie trouvée.",
     "activeFiltersAria": "Filtres actifs",
     "removeFilterAria": "Retirer le filtre {{label}}",
     "chipQuery": "Recherche : {{query}}",
@@ -385,9 +421,9 @@
   "auth": {
     "loginTab": "Connexion",
     "registerTab": "Inscription",
-    "loginTitle": "Heureux de vous revoir sur LivreMoi.ma",
+    "loginTitle": "Heureux de vous revoir sur BookMe.ma",
     "loginSubtitle": "Connectez-vous pour accéder à votre espace lecteur et préparer vos commandes partout au Maroc.",
-    "registerTitle": "Créez votre compte LivreMoi.ma",
+    "registerTitle": "Créez votre compte BookMe.ma",
     "registerSubtitle": "Enregistrez votre ville et votre langue de lecture préférée pour une expérience fluide.",
     "fullNameLabel": "Nom complet",
     "fullNamePlaceholder": "Amina Benali",
@@ -397,7 +433,7 @@
     "passwordPlaceholder": "Saisissez votre mot de passe",
     "passwordHint": "8 caractères minimum.",
     "phoneLabel": "Téléphone",
-    "phonePlaceholder": "+212 6 00 12 34 56",
+    "phonePlaceholder": "+212 6 00 00 00 00",
     "cityLabel": "Ville",
     "cityPlaceholder": "Casablanca",
     "preferredLanguageLabel": "Langue de lecture préférée",
@@ -405,7 +441,7 @@
     "submitRegister": "Créer mon compte",
     "submittingLogin": "Connexion en cours...",
     "submittingRegister": "Création du compte...",
-    "switchToRegisterPrompt": "Nouveau sur LivreMoi.ma ?",
+    "switchToRegisterPrompt": "Nouveau sur BookMe.ma ?",
     "switchToRegisterAction": "Créer un compte",
     "switchToLoginPrompt": "Vous avez déjà un compte ?",
     "switchToLoginAction": "Se connecter",
@@ -456,11 +492,11 @@
       },
       "pickup": {
         "q": "Puis-je retirer ma commande en librairie à Casablanca ou Rabat ?",
-        "a": "Oui, le retrait en magasin est gratuit dans nos deux librairies : Casablanca (6 rue Abderrahmane Kawakib, Gauthier) et Rabat (3 avenue Atlas, Agdal), du lundi au samedi de 09h30 à 19h30."
+        "a": "Oui, le retrait en magasin est gratuit dans nos deux librairies : Casablanca (123 rue Exemple, Casablanca) et Rabat (456 avenue Exemple, Rabat), du lundi au samedi de 09h30 à 19h30."
       },
       "returns": {
         "q": "Quelle est votre politique de retour si un livre arrive abîmé ?",
-        "a": "Chaque colis est protégé par des renforts en carton rigide. Si un livre arrive endommagé ou ne correspond pas à l'édition commandée, contactez-nous sous 7 jours via WhatsApp ou contact@livremoi.ma pour un échange gratuit ou un remboursement complet."
+        "a": "Chaque colis est protégé par des renforts en carton rigide. Si un livre arrive endommagé ou ne correspond pas à l'édition commandée, contactez-nous sous 7 jours via WhatsApp ou contact@bookme.ma pour un échange gratuit ou un remboursement complet."
       }
     },
     "ctaTitle": "Vous avez encore une question ?",
@@ -468,7 +504,7 @@
     "ctaButton": "Nous contacter"
   },
   "contact": {
-    "title": "Contacter LivreMoi.ma",
+    "title": "Contacter BookMe.ma",
     "subtitle": "Besoin d'aide pour suivre une commande, demander une édition précise ou vérifier le stock à Casablanca ou Rabat ? Écrivez-nous ci-dessous.",
     "fullNameLabel": "Nom complet",
     "fullNamePlaceholder": "Votre nom",
@@ -476,12 +512,12 @@
     "emailPlaceholder": "vous@exemple.ma",
     "topicLabel": "Sujet",
     "orderNumberLabel": "Numéro de commande (facultatif)",
-    "orderNumberPlaceholder": "#LM-84912",
+    "orderNumberPlaceholder": "#BM-84912",
     "messageLabel": "Message",
     "messagePlaceholder": "Expliquez-nous comment nous pouvons vous aider...",
     "submitButton": "Envoyer le message",
     "submittedTitle": "Formulaire validé localement.",
-    "submittedBody": "L'enregistrement en ligne des messages n'est pas encore activé — écrivez à contact@livremoi.ma pour toute demande urgente.",
+    "submittedBody": "L'enregistrement en ligne des messages n'est pas encore activé — écrivez à contact@bookme.ma pour toute demande urgente.",
     "topics": {
       "orderStatus": "Suivi de commande & Livraison",
       "bookRequest": "Demande de livre / Recherche ISBN",
@@ -497,8 +533,8 @@
     "storeTitle": "Librairie de {{city}}",
     "casablancaCity": "Casablanca",
     "rabatCity": "Rabat",
-    "casablancaFullAddress": "6 rue Abderrahmane Kawakib, Quartier Gauthier, Casablanca",
-    "rabatFullAddress": "3 avenue Atlas, Quartier Agdal, Rabat",
+    "casablancaFullAddress": "123 rue Exemple, Casablanca",
+    "rabatFullAddress": "456 avenue Exemple, Rabat",
     "storeHours": "Lun–Sam : 09h30 – 19h30",
     "whatsappTitle": "Support client WhatsApp",
     "whatsappDesc": "Échangez directement avec nos libraires pour vérifier la disponibilité d'un titre ou suivre une livraison."
@@ -507,11 +543,11 @@
     "title": "Politique de confidentialité",
     "updated": "Dernière mise à jour : décembre 2026 • Conforme à la loi marocaine 09-08 (CNDP)",
     "s1Title": "1. Données collectées",
-    "s1Body": "Lorsque vous créez un compte LivreMoi.ma ou passez commande, nous collectons uniquement les informations nécessaires à la livraison : votre nom, votre adresse e-mail, votre numéro de téléphone marocain et votre adresse de livraison.",
+    "s1Body": "Lorsque vous créez un compte BookMe.ma ou passez commande, nous collectons uniquement les informations nécessaires à la livraison : votre nom, votre adresse e-mail, votre numéro de téléphone marocain et votre adresse de livraison.",
     "s2Title": "2. Utilisation de vos données",
     "s2Body": "Vos informations servent exclusivement à traiter vos commandes, coordonner la livraison partout au Maroc, envoyer des notifications de suivi et conserver vos favoris et votre historique d'achats. Nous ne vendons ni ne louons jamais vos données personnelles.",
     "s3Title": "3. Paiements et sécurité",
-    "s3Body": "Les paiements par carte en ligne passent par la passerelle sécurisée CMI (Centre Monétique Interbancaire). LivreMoi.ma ne conserve jamais votre numéro de carte bancaire. Le paiement à la livraison reste disponible pour toute commande.",
+    "s3Body": "Les paiements par carte en ligne passent par la passerelle sécurisée CMI (Centre Monétique Interbancaire). BookMe.ma ne conserve jamais votre numéro de carte bancaire. Le paiement à la livraison reste disponible pour toute commande.",
     "s4Title": "4. Vos droits (Loi 09-08)",
     "s4BodyPrefix": "Conformément à la loi marocaine n° 09-08 relative à la protection des personnes physiques à l'égard du traitement des données à caractère personnel, vous disposez d'un droit d'accès, de rectification et de suppression de vos données depuis votre compte ou en écrivant à",
     "s4BodySuffix": "."
@@ -557,7 +593,9 @@
     "itemsHeading": "Livres sélectionnés",
     "decreaseQty": "Diminuer la quantité",
     "increaseQty": "Augmenter la quantité",
-    "removeItem": "Retirer l'article"
+    "removeItem": "Retirer l'article",
+    "freeShippingUnlocked": "Livraison gratuite débloquée partout au Maroc !",
+    "freeShippingRemaining": "Ajoutez {{amount}} pour la livraison gratuite"
   },
   "checkout": {
     "heading": "Finaliser la commande",
@@ -599,7 +637,19 @@
     "saveAddressToggle": "Enregistrer cette adresse dans mon compte",
     "makeDefaultToggle": "Définir comme adresse par défaut",
     "useNewAddress": "Ajouter une nouvelle adresse",
-    "useSavedList": "Choisir une adresse enregistrée"
+    "useSavedList": "Choisir une adresse enregistrée",
+    "guestHeading": "Commande invité",
+    "guestDesc": "Renseignez vos coordonnées pour commander sans créer de compte.",
+    "guestName": "Nom complet",
+    "guestEmail": "Adresse e-mail",
+    "guestPhone": "Numéro de téléphone",
+    "guestPhoneRequired": "Veuillez saisir votre numéro de téléphone pour la livraison.",
+    "guestSignInPrompt": "Vous avez déjà un compte ?",
+    "giftWrapLabel": "Ajouter un emballage cadeau (+15,00 MAD)",
+    "giftWrapNote": "Emballé dans du papier kraft avec ruban BookMe.ma.",
+    "giftNoteLabel": "Mot cadeau (facultatif)",
+    "giftNotePlaceholder": "Écrivez un petit message pour le destinataire...",
+    "giftFee": "Emballage cadeau"
   },
   "orders": {
     "heading": "Suivi de commande",
@@ -638,14 +688,16 @@
     "paymentCMI": "Carte bancaire marocaine (CMI)",
     "paymentCOD": "Paiement à la livraison",
     "placedTitle": "Commande confirmée !",
-    "placedDescription": "Merci pour votre commande sur LivreMoi.ma. Notre équipe prépare vos livres.",
+    "placedDescription": "Merci pour votre commande sur BookMe.ma. Notre équipe prépare vos livres.",
     "trackingHeading": "Avancement de la préparation",
     "cancelledDescription": "Cette commande a été annulée. Contactez le service client si vous avez besoin d'aide.",
     "detailsHeading": "Détails de la commande",
     "shippingCity": "Ville",
     "shippingAddress": "Adresse de livraison",
     "itemsCount": "articles",
-    "trackOrder": "Suivre la commande"
+    "trackOrder": "Suivre la commande",
+    "giftWrapIncluded": "Emballage cadeau inclus",
+    "giftNoteLabel": "Mot cadeau"
   },
   "account": {
     "heading": "Mon compte",
@@ -689,7 +741,23 @@
     "profileTab": "Profil",
     "ordersTab": "Commandes",
     "wishlistTab": "Favoris",
+    "listsTab": "Listes de lecture",
     "addressesTab": "Adresses",
+    "notificationsTab": "Notifications",
+    "preferencesTab": "Préférences",
+    "preferencesHeading": "Préférences de lecture et d'affichage",
+    "preferencesDesc": "Choisissez votre thème de lecture et la langue du site.",
+    "themeHeading": "Thème de lecture",
+    "languageHeading": "Langue de la boutique",
+    "themeLight": "Clair",
+    "themeLightDesc": "Fond blanc lumineux",
+    "themePaper": "Papier chaud",
+    "themePaperDesc": "Fond crème doux pour lire",
+    "themeDark": "Sombre",
+    "themeDarkDesc": "Charbon doux anti-éblouissement",
+    "filterAll": "Toutes",
+    "filterUnread": "Non lues",
+    "noUnread": "Vous êtes à jour — aucune notification non lue.",
     "navLabel": "Sections du compte",
     "emailReadOnly": "L'adresse e-mail ne peut pas être modifiée.",
     "savingProfile": "Enregistrement...",
@@ -719,11 +787,13 @@
     "title": "Tableau de bord administrateur",
     "subtitle": "Gérez le catalogue, les imports ISBN, les photos réelles des livres et les commandes clients.",
     "accessDeniedTitle": "Accès administrateur requis",
-    "accessDeniedDesc": "Cette section est réservée aux administrateurs de LivreMoi.ma.",
+    "accessDeniedDesc": "Cette section est réservée aux administrateurs de BookMe.ma.",
     "tabs": {
       "books": "Livres",
-      "images": "Photos réelles",
-      "orders": "Commandes"
+      "alerts": "Alertes de stock",
+      "images": "Ajouter & Modifier",
+      "orders": "Commandes",
+      "requests": "Demandes"
     },
     "importHeading": "Importer un livre par ISBN",
     "importIsbn": "ISBN-10 ou ISBN-13",
@@ -757,6 +827,18 @@
     "saveBook": "Enregistrer le livre",
     "saving": "Enregistrement...",
     "bookSaved": "Livre créé avec succès.",
+    "editBook": "Modifier",
+    "editBookHeading": "Modifier le livre",
+    "updateBook": "Mettre à jour",
+    "bookUpdated": "Livre mis à jour avec succès.",
+    "isbnAutofillLabel": "Pré-remplir par ISBN",
+    "isbnAutofillButton": "Pré-remplir",
+    "isbnAutofilling": "Recherche...",
+    "isbnAutofillSuccess": "Détails chargés ! Vérifiez, modifiez ou changez la couverture avant d'enregistrer.",
+    "isbnAutofillHint": "Récupère titre, auteurs, résumé et couverture pour tout vérifier avant d'enregistrer.",
+    "coverPreview": "Aperçu de la couverture",
+    "inlineGalleryHeading": "Photos et galerie du livre",
+    "inlineGallerySaveFirst": "Enregistrez d'abord ce livre pour ajouter des photos réelles (dos, tranche, intérieur).",
     "cancel": "Annuler",
     "imagesHeading": "Galerie de photos réelles",
     "selectBook": "Sélectionner un livre",
@@ -780,6 +862,70 @@
     "customer": "Client",
     "orderTotal": "Total",
     "updateStatus": "Mettre à jour le statut",
-    "statusUpdated": "Statut de la commande mis à jour."
+    "statusUpdated": "Statut de la commande mis à jour.",
+    "analytics": {
+      "heading": "Aperçu de la boutique",
+      "totalOrders": "Commandes totales",
+      "pendingOrders": "En attente",
+      "revenue": "Chiffre d'affaires",
+      "lowStock": "Stock faible",
+      "lowStockHeading": "Alertes stock faible",
+      "lowStockAlerts": "Alertes de stock faible",
+      "restock": "Réapprovisionner",
+      "restockQty": "Qté",
+      "restocked": "Stock mis à jour avec succès.",
+      "noLowStock": "Tous les livres actifs ont un stock suffisant.",
+      "newStock": "Nouveau stock",
+      "searchPlaceholder": "Rechercher par titre ou ISBN...",
+      "noSearchMatches": "Aucun livre en stock faible ne correspond à votre recherche.",
+      "pageStatus": "Page {{page}} sur {{total}} ({{count}} livres)",
+      "prev": "Précédent",
+      "next": "Suivant"
+    },
+    "requests": {
+      "heading": "Demandes de livres clients",
+      "empty": "Aucune demande de livre pour le moment.",
+      "importIsbn": "Importer l'ISBN",
+      "markImported": "Marquer importé",
+      "reject": "Refuser",
+      "status": {
+        "PENDING": "En attente",
+        "IMPORTED": "Importé",
+        "REJECTED": "Refusé"
+      }
+    }
+  },
+  "lists": {
+    "heading": "Listes de lecture",
+    "subtitle": "Organisez vos livres en listes personnalisées et exportez-les en PDF ou CSV.",
+    "createHeading": "Créer une nouvelle liste",
+    "nameLabel": "Nom de la liste",
+    "namePlaceholder": "Lectures d'été, Philosophie...",
+    "descLabel": "Description (facultatif)",
+    "createButton": "Créer la liste",
+    "creating": "Création...",
+    "empty": "Aucune liste de lecture pour le moment. Créez votre première liste ci-dessus.",
+    "deleteList": "Supprimer la liste",
+    "removeBook": "Retirer",
+    "exportPdf": "Exporter PDF",
+    "exportCsv": "Exporter CSV",
+    "bookCount": "{{count}} livres",
+    "addToList": "Ajouter à une liste",
+    "addedToList": "Ajouté à la liste de lecture.",
+    "noListsYet": "Aucune liste de lecture créée pour le moment."
+  },
+  "requestBook": {
+    "navLabel": "Demander un livre",
+    "title": "Demander un livre",
+    "subtitle": "Vous ne trouvez pas une édition dans notre catalogue ? Indiquez-nous le titre ou l'ISBN et nos libraires tenteront de la trouver.",
+    "bookTitle": "Titre du livre",
+    "author": "Auteur",
+    "isbn": "ISBN-10 ou ISBN-13",
+    "language": "Langue",
+    "email": "Votre e-mail",
+    "notes": "Notes complémentaires",
+    "submit": "Envoyer la demande",
+    "submitting": "Envoi en cours...",
+    "success": "Merci ! Votre demande de livre a bien été enregistrée."
   }
 }

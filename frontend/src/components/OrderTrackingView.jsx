@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   ClipboardCheck,
   Clock,
+  Gift,
   Package,
   RefreshCw,
   Truck,
@@ -321,6 +322,22 @@ export default function OrderTrackingView({
                 </dt>
                 <dd className="text-on-surface break-words">{order.shippingAddress || '—'}</dd>
               </div>
+              {order.giftWrap && (
+                <div className="flex flex-col gap-1.5 pt-2 border-t border-outline-variant">
+                  <dt className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary-container text-on-primary-container text-label-sm font-semibold self-start">
+                    <Gift className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span>{t('checkout.giftWrapLabel')}</span>
+                  </dt>
+                  {order.giftNote && (
+                    <dd className="border-s-2 border-primary bg-surface rounded-e-md px-3 py-2 text-body-md text-on-surface italic break-words">
+                      <span className="block text-label-sm not-italic text-on-surface-variant mb-0.5">
+                        {t('checkout.giftNoteLabel')}
+                      </span>
+                      “{order.giftNote}”
+                    </dd>
+                  )}
+                </div>
+              )}
             </dl>
           </div>
 
@@ -337,6 +354,17 @@ export default function OrderTrackingView({
                 {formatMad(order.shippingCostMad)}
               </span>
             </div>
+            {order.giftWrap && (
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-body-md text-on-surface-variant inline-flex items-center gap-1.5">
+                  <Gift className="w-3.5 h-3.5 text-primary shrink-0" aria-hidden="true" />
+                  <span>{t('checkout.giftWrapLabel')}</span>
+                </span>
+                <span className="text-label-lg text-on-surface tabular-nums" dir="ltr">
+                  {formatMad(order.giftWrapFeeMad ?? 15)}
+                </span>
+              </div>
+            )}
             <div className="h-px bg-outline-variant my-1" />
             <div className="flex items-center justify-between gap-2">
               <span className="text-title-md text-on-surface">{t('orders.total')}</span>

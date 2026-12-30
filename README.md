@@ -1,4 +1,4 @@
-# LivreMoiPlus
+# BookMe
 
 Modern online bookstore web application for Morocco — built with **Java 27**, **Spring Boot 4.2.1**, **PostgreSQL 17**, **Flyway**, **React 19**, **Tailwind CSS v4**, and **Docker Compose**.
 

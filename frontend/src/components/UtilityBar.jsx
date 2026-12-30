@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
@@ -131,21 +131,42 @@ export default function UtilityBar({
   categories = [],
   activeKey = null,
   openKey = null,
+  onOpenMenu,
   onToggleMenu,
   onCloseMenu,
   t,
 }) {
   const navRef = useRef(null);
+  const closeTimerRef = useRef(null);
   const groups = useMemo(() => buildMenuGroups(categories), [categories]);
   const openGroup = openKey
     ? groups.find((group) => group.slug === openKey) || null
     : null;
+
+  const cancelClose = useCallback(() => {
+    if (closeTimerRef.current) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  }, []);
+
+  const scheduleClose = useCallback(() => {
+    if (!openGroup) return;
+    cancelClose();
+    closeTimerRef.current = window.setTimeout(() => {
+      closeTimerRef.current = null;
+      onCloseMenu?.();
+    }, 120);
+  }, [cancelClose, onCloseMenu, openGroup]);
+
+  useEffect(() => cancelClose, [cancelClose]);
 
   useEffect(() => {
     if (!openGroup) return undefined;
 
     function handlePointerDown(event) {
       if (navRef.current && !navRef.current.contains(event.target)) {
+        cancelClose();
         onCloseMenu?.();
       }
     }
@@ -153,6 +174,7 @@ export default function UtilityBar({
     function handleKeyDown(event) {
       if (event.key === 'Escape') {
         event.preventDefault();
+        cancelClose();
         onCloseMenu?.();
       }
     }
@@ -163,7 +185,7 @@ export default function UtilityBar({
       document.removeEventListener('mousedown', handlePointerDown);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [openGroup, onCloseMenu]);
+  }, [openGroup, onCloseMenu, cancelClose]);
 
   const panelId = openGroup ? `megamenu-panel-${openGroup.slug}` : undefined;
 
@@ -171,6 +193,8 @@ export default function UtilityBar({
     <nav
       ref={navRef}
       aria-label={t('nav.ariaLabel')}
+      onMouseEnter={cancelClose}
+      onMouseLeave={scheduleClose}
       className="relative bg-[#1a1c1c] text-surface border-t border-white/10"
     >
       <div className="max-w-[1280px] mx-auto px-gutter-md lg:px-gutter-xl h-11 flex items-center justify-start gap-1 sm:gap-2 overflow-x-auto no-scrollbar">
@@ -183,11 +207,20 @@ export default function UtilityBar({
             <button
               key={group.id}
               type="button"
-              onClick={() => onToggleMenu?.(group.slug)}
+              onClick={() => {
+                cancelClose();
+                onToggleMenu?.(group.slug);
+              }}
+              onMouseEnter={() => {
+                cancelClose();
+                if (openGroup && openGroup.slug !== group.slug) {
+                  onOpenMenu?.(group.slug);
+                }
+              }}
               aria-expanded={isOpen}
               aria-haspopup="true"
               aria-controls={isOpen ? panelId : undefined}
-              className={`h-8 px-3 rounded-sm text-label-md whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 transition-colors duration-120 focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 ${
+              className={`relative h-8 px-3 rounded-sm text-label-md whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 transition-colors duration-120 focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 ${
                 highlighted
                   ? 'bg-primary text-on-primary'
                   : 'text-surface hover:bg-surface/10 hover:text-surface'
@@ -200,6 +233,12 @@ export default function UtilityBar({
                 }`}
                 aria-hidden="true"
               />
+              {isOpen && (
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-1 -bottom-1.5 h-0.5 rounded-full bg-primary"
+                />
+              )}
             </button>
           );
         })}
@@ -210,6 +249,7 @@ export default function UtilityBar({
           id={panelId}
           role="region"
           aria-label={openGroup.name}
+          onMouseEnter={cancelClose}
           className="megamenu-panel absolute inset-x-0 top-full z-50 bg-surface text-on-surface border-b border-outline-variant shadow-xl max-h-[75vh] overflow-y-auto"
         >
           <div className="max-w-[1280px] mx-auto grid grid-cols-1 lg:grid-cols-12">

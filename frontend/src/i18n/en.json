@@ -1,6 +1,6 @@
 {
   "common": {
-    "brandName": "LivreMoi.ma",
+    "brandName": "BookMe.ma",
     "brandTagline": "Online Bookstore Morocco",
     "inStock": "In Stock",
     "inStockReady": "In Stock — Ready to Ship",
@@ -114,8 +114,8 @@
   "footer": {
     "description": "Your premier online bookstore in Morocco for literature, classics, science fiction, youth comics, and regional authors.",
     "bookstoresHeading": "Our Bookstores",
-    "casablancaAddress": "Casablanca: 6 Abderrahmane Kawakib St, Gauthier",
-    "rabatAddress": "Rabat: 3 Atlas Ave, Agdal",
+    "casablancaAddress": "Casablanca: 123 Example Street, Casablanca",
+    "rabatAddress": "Rabat: 456 Example Avenue, Rabat",
     "infoHeading": "Navigation",
     "infoAriaLabel": "Footer links",
     "aboutLink": "About Us",
@@ -130,10 +130,10 @@
     "privacyLink": "Privacy Policy",
     "catalogLink": "Browse Catalog",
     "customerCareHeading": "Customer Care",
-    "email": "contact@livremoi.ma",
+    "email": "contact@bookme.ma",
     "hours": "Mon–Sat 09:30–19:30",
     "whatsappSupport": "WhatsApp Support",
-    "copyright": "© 2026 LivreMoiPlus Morocco. All rights reserved.",
+    "copyright": "© 2026 BookMe Morocco. All rights reserved.",
     "citiesFooter": "Casablanca  •  Rabat  •  Marrakech",
     "paymentsAccepted": "Cash on Delivery (COD) & Moroccan Bank Cards Accepted"
   },
@@ -175,7 +175,7 @@
       "pauseCarousel": "Pause slideshow",
       "slides": {
         "slide1": {
-          "badge": "See Books IRL — New on LivreMoi.ma",
+          "badge": "See Books IRL — New on BookMe.ma",
           "title": "Gift Ideas & New Arrivals in Morocco",
           "desc": "Real studio photos of every book before you order. Delivered in 24–72h across Morocco with Cash on Delivery.",
           "cta": "Browse Catalog"
@@ -240,6 +240,40 @@
   "whatsapp": {
     "supportLabel": "WhatsApp Support"
   },
+  "recentViewed": {
+    "title": "Recently Viewed",
+    "clear": "Clear history",
+    "similarBadge": "Similar",
+    "youMayLike": "You May Also Like",
+    "continueTitle": "Keep Exploring",
+    "continueDesc": "Browse thousands of curated French, English, Arabic, and Moroccan editions.",
+    "browseAll": "Browse Catalog"
+  },
+  "quickPreview": {
+    "trigger": "Quick preview",
+    "close": "Close preview",
+    "viewDetails": "View Full Details",
+    "noSynopsis": "Full details and physical specifications are available on the book page."
+  },
+  "theme": {
+    "paperMode": "Warm Paper Mode",
+    "paperModeHint": "Softer cream background for comfortable reading"
+  },
+  "stockAlert": {
+    "heading": "Notify me when back in stock",
+    "desc": "Leave your email and we'll let you know as soon as this edition returns.",
+    "placeholder": "you@example.ma",
+    "submit": "Notify Me",
+    "submitting": "Saving...",
+    "success": "You're on the restock alert list!",
+    "error": "Could not subscribe to stock alerts. Please try again."
+  },
+  "notifications": {
+    "heading": "Notifications",
+    "empty": "You're all caught up.",
+    "markAllRead": "Mark all read",
+    "unreadCount": "{{count}} unread"
+  },
   "catalog": {
     "headingAll": "All Books",
     "headingSearch": "Search results for “{{query}}”",
@@ -271,6 +305,8 @@
     "chipAuthor": "Author: {{author}}",
     "allAuthors": "All authors",
     "noAuthorsFound": "No authors found.",
+    "categorySearchPlaceholder": "Search categories...",
+    "noCategoriesFound": "No categories found.",
     "activeFiltersAria": "Active filters",
     "removeFilterAria": "Remove filter {{label}}",
     "chipQuery": "Query: {{query}}",
@@ -385,9 +421,9 @@
   "auth": {
     "loginTab": "Sign In",
     "registerTab": "Create Account",
-    "loginTitle": "Welcome back to LivreMoi.ma",
+    "loginTitle": "Welcome back to BookMe.ma",
     "loginSubtitle": "Sign in to access your reader profile and prepare for faster checkout across Morocco.",
-    "registerTitle": "Create your LivreMoi.ma account",
+    "registerTitle": "Create your BookMe.ma account",
     "registerSubtitle": "Save your city and preferred reading language for a smoother bookstore experience.",
     "fullNameLabel": "Full Name",
     "fullNamePlaceholder": "Amina Benali",
@@ -397,7 +433,7 @@
     "passwordPlaceholder": "Enter your password",
     "passwordHint": "Minimum 8 characters.",
     "phoneLabel": "Phone Number",
-    "phonePlaceholder": "+212 6 00 12 34 56",
+    "phonePlaceholder": "+212 6 00 00 00 00",
     "cityLabel": "City",
     "cityPlaceholder": "Casablanca",
     "preferredLanguageLabel": "Preferred Reading Language",
@@ -405,7 +441,7 @@
     "submitRegister": "Create Account",
     "submittingLogin": "Signing in...",
     "submittingRegister": "Creating account...",
-    "switchToRegisterPrompt": "New to LivreMoi.ma?",
+    "switchToRegisterPrompt": "New to BookMe.ma?",
     "switchToRegisterAction": "Create an account",
     "switchToLoginPrompt": "Already have an account?",
     "switchToLoginAction": "Sign in",
@@ -456,11 +492,11 @@
       },
       "pickup": {
         "q": "Can I pick up my order at your Casablanca or Rabat bookstores?",
-        "a": "Yes, store pickup is completely free at both locations: Casablanca (6 Abderrahmane Kawakib St, Gauthier) and Rabat (3 Atlas Ave, Agdal), Monday to Saturday from 09:30 to 19:30."
+        "a": "Yes, store pickup is completely free at both locations: Casablanca (123 Example Street, Casablanca) and Rabat (456 Example Avenue, Rabat), Monday to Saturday from 09:30 to 19:30."
       },
       "returns": {
         "q": "What is your return policy if a book arrives damaged?",
-        "a": "Every order is packed in rigid cardboard corner-protectors. If a book arrives damaged or is the wrong edition, contact us within 7 days via WhatsApp or contact@livremoi.ma for a free exchange or full refund."
+        "a": "Every order is packed in rigid cardboard corner-protectors. If a book arrives damaged or is the wrong edition, contact us within 7 days via WhatsApp or contact@bookme.ma for a free exchange or full refund."
       }
     },
     "ctaTitle": "Still have a question?",
@@ -468,7 +504,7 @@
     "ctaButton": "Contact Us"
   },
   "contact": {
-    "title": "Contact LivreMoi.ma",
+    "title": "Contact BookMe.ma",
     "subtitle": "Need help tracking an order, requesting a specific book edition, or checking stock in Casablanca or Rabat? Send us a message below.",
     "fullNameLabel": "Full Name",
     "fullNamePlaceholder": "Your name",
@@ -476,12 +512,12 @@
     "emailPlaceholder": "you@example.ma",
     "topicLabel": "Topic",
     "orderNumberLabel": "Order Number (Optional)",
-    "orderNumberPlaceholder": "#LM-84912",
+    "orderNumberPlaceholder": "#BM-84912",
     "messageLabel": "Message",
     "messagePlaceholder": "Tell us how we can help...",
     "submitButton": "Send Message",
     "submittedTitle": "Form validated locally.",
-    "submittedBody": "Online message saving is not available yet — please email contact@livremoi.ma for urgent inquiries.",
+    "submittedBody": "Online message saving is not available yet — please email contact@bookme.ma for urgent inquiries.",
     "topics": {
       "orderStatus": "Order Status & Delivery",
       "bookRequest": "Book Request / ISBN Inquiry",
@@ -497,8 +533,8 @@
     "storeTitle": "{{city}} Bookstore",
     "casablancaCity": "Casablanca",
     "rabatCity": "Rabat",
-    "casablancaFullAddress": "6 Abderrahmane Kawakib St, Gauthier District, Casablanca",
-    "rabatFullAddress": "3 Atlas Ave, Agdal District, Rabat",
+    "casablancaFullAddress": "123 Example Street, Casablanca",
+    "rabatFullAddress": "456 Example Avenue, Rabat",
     "storeHours": "Mon–Sat: 09:30 – 19:30",
     "whatsappTitle": "WhatsApp Customer Support",
     "whatsappDesc": "Chat directly with our booksellers for instant stock checks or delivery updates."
@@ -507,11 +543,11 @@
     "title": "Privacy Policy",
     "updated": "Last updated: December 2026 • Compliant with Moroccan Law 09-08 (CNDP)",
     "s1Title": "1. Information We Collect",
-    "s1Body": "When you create a LivreMoi.ma account or place an order, we collect only the details needed to fulfill your book delivery: your name, email address, Moroccan mobile number, and shipping address.",
+    "s1Body": "When you create a BookMe.ma account or place an order, we collect only the details needed to fulfill your book delivery: your name, email address, Moroccan mobile number, and shipping address.",
     "s2Title": "2. How We Use Your Data",
     "s2Body": "Your information is used strictly to process orders, coordinate courier delivery across Morocco, send SMS or email order updates, and save your favorite books and past order history in your account. We never sell or rent your personal data to third parties.",
     "s3Title": "3. Payments & Security",
-    "s3Body": "Online card payments are processed through CMI (Interbank Electronic Banking Center) encrypted gateways. LivreMoi.ma never stores your bank card number on our servers. You may also choose Cash on Delivery (COD) on any order.",
+    "s3Body": "Online card payments are processed through CMI (Interbank Electronic Banking Center) encrypted gateways. BookMe.ma never stores your bank card number on our servers. You may also choose Cash on Delivery (COD) on any order.",
     "s4Title": "4. Your Rights (Law 09-08)",
     "s4BodyPrefix": "In accordance with Moroccan Law No. 09-08 on the protection of individuals with regard to the processing of personal data, you have the right to access, update, or delete your personal information at any time from your account or by writing to",
     "s4BodySuffix": "."
@@ -557,7 +593,9 @@
     "itemsHeading": "Selected Books",
     "decreaseQty": "Decrease quantity",
     "increaseQty": "Increase quantity",
-    "removeItem": "Remove item"
+    "removeItem": "Remove item",
+    "freeShippingUnlocked": "You've unlocked free delivery across Morocco!",
+    "freeShippingRemaining": "Add {{amount}} more for free delivery"
   },
   "checkout": {
     "heading": "Checkout",
@@ -599,7 +637,19 @@
     "saveAddressToggle": "Save this address to my account",
     "makeDefaultToggle": "Set as default address",
     "useNewAddress": "Add a new address",
-    "useSavedList": "Choose a saved address"
+    "useSavedList": "Choose a saved address",
+    "guestHeading": "Guest Checkout",
+    "guestDesc": "Enter your contact details to order without creating an account.",
+    "guestName": "Full Name",
+    "guestEmail": "Email Address",
+    "guestPhone": "Phone Number",
+    "guestPhoneRequired": "Please enter your phone number for delivery.",
+    "guestSignInPrompt": "Already have an account?",
+    "giftWrapLabel": "Add gift wrapping (+15.00 MAD)",
+    "giftWrapNote": "Wrapped in kraft paper with a BookMe.ma ribbon.",
+    "giftNoteLabel": "Gift Note (Optional)",
+    "giftNotePlaceholder": "Write a short message for the recipient...",
+    "giftFee": "Gift Wrapping"
   },
   "orders": {
     "heading": "Order Tracking",
@@ -638,14 +688,16 @@
     "paymentCMI": "Bank Card (CMI)",
     "paymentCOD": "Cash on Delivery (COD)",
     "placedTitle": "Order confirmed!",
-    "placedDescription": "Thank you for ordering from LivreMoi.ma. Our bookstore team is preparing your books.",
+    "placedDescription": "Thank you for ordering from BookMe.ma. Our bookstore team is preparing your books.",
     "trackingHeading": "Fulfillment Progress",
     "cancelledDescription": "This order has been cancelled. Contact customer care if you need assistance.",
     "detailsHeading": "Order Details",
     "shippingCity": "City",
     "shippingAddress": "Delivery Address",
     "itemsCount": "items",
-    "trackOrder": "Track Order"
+    "trackOrder": "Track Order",
+    "giftWrapIncluded": "Gift Wrapping Included",
+    "giftNoteLabel": "Gift Note"
   },
   "account": {
     "heading": "My Account",
@@ -689,7 +741,23 @@
     "profileTab": "Profile",
     "ordersTab": "Orders",
     "wishlistTab": "Favorites",
+    "listsTab": "Reading Lists",
     "addressesTab": "Addresses",
+    "notificationsTab": "Notifications",
+    "preferencesTab": "Preferences",
+    "preferencesHeading": "Reading & App Preferences",
+    "preferencesDesc": "Choose your reading surface and storefront language.",
+    "themeHeading": "Reading Theme",
+    "languageHeading": "Storefront Language",
+    "themeLight": "Light",
+    "themeLightDesc": "Crisp white storefront",
+    "themePaper": "Warm Paper",
+    "themePaperDesc": "Soft cream reading surface",
+    "themeDark": "Dark",
+    "themeDarkDesc": "Low-glare literary charcoal",
+    "filterAll": "All",
+    "filterUnread": "Unread",
+    "noUnread": "You are all caught up — no unread notifications.",
     "navLabel": "Account sections",
     "emailReadOnly": "Email address cannot be changed.",
     "savingProfile": "Saving...",
@@ -719,11 +787,13 @@
     "title": "Admin Dashboard",
     "subtitle": "Manage catalog inventory, ISBN imports, real book gallery photos, and customer orders.",
     "accessDeniedTitle": "Administrator access required",
-    "accessDeniedDesc": "This section is restricted to LivreMoi.ma administrators.",
+    "accessDeniedDesc": "This section is restricted to BookMe.ma administrators.",
     "tabs": {
       "books": "Books",
-      "images": "Gallery Photos",
-      "orders": "Orders"
+      "alerts": "Low-Stock Alerts",
+      "images": "Add & Edit Books",
+      "orders": "Orders",
+      "requests": "Book Requests"
     },
     "importHeading": "Import Book by ISBN",
     "importIsbn": "ISBN-10 or ISBN-13",
@@ -757,6 +827,18 @@
     "saveBook": "Save Book",
     "saving": "Saving...",
     "bookSaved": "Book created successfully.",
+    "editBook": "Edit",
+    "editBookHeading": "Edit Book",
+    "updateBook": "Update Book",
+    "bookUpdated": "Book updated successfully.",
+    "isbnAutofillLabel": "Auto-fill from ISBN",
+    "isbnAutofillButton": "Auto-fill",
+    "isbnAutofilling": "Looking up...",
+    "isbnAutofillSuccess": "Book details loaded! Review, edit or change the cover before saving.",
+    "isbnAutofillHint": "Fetches title, authors, synopsis, and cover so you can review and change anything before saving.",
+    "coverPreview": "Cover Preview",
+    "inlineGalleryHeading": "Book Photos & Gallery",
+    "inlineGallerySaveFirst": "Save this book first to upload IRL gallery photos (back, spine, interior).",
     "cancel": "Cancel",
     "imagesHeading": "IRL Book Gallery Photos",
     "selectBook": "Select Book",
@@ -780,6 +862,70 @@
     "customer": "Customer",
     "orderTotal": "Total",
     "updateStatus": "Update Status",
-    "statusUpdated": "Order status updated."
+    "statusUpdated": "Order status updated.",
+    "analytics": {
+      "heading": "Store Overview",
+      "totalOrders": "Total Orders",
+      "pendingOrders": "Pending Orders",
+      "revenue": "Revenue",
+      "lowStock": "Low Stock",
+      "lowStockHeading": "Low Stock Alerts",
+      "lowStockAlerts": "Low-Stock Alerts",
+      "restock": "Restock",
+      "restockQty": "Qty",
+      "restocked": "Stock updated successfully.",
+      "noLowStock": "All active books are well stocked.",
+      "newStock": "New Stock",
+      "searchPlaceholder": "Search by title or ISBN...",
+      "noSearchMatches": "No low-stock books match your search.",
+      "pageStatus": "Page {{page}} of {{total}} ({{count}} items)",
+      "prev": "Previous",
+      "next": "Next"
+    },
+    "requests": {
+      "heading": "Customer Book Requests",
+      "empty": "No book requests yet.",
+      "importIsbn": "Import ISBN",
+      "markImported": "Mark Imported",
+      "reject": "Reject",
+      "status": {
+        "PENDING": "Pending",
+        "IMPORTED": "Imported",
+        "REJECTED": "Rejected"
+      }
+    }
+  },
+  "lists": {
+    "heading": "Reading Lists",
+    "subtitle": "Organize books into custom shelves and export them as PDF or CSV.",
+    "createHeading": "Create a New List",
+    "nameLabel": "List Name",
+    "namePlaceholder": "Summer Reads, Philosophy...",
+    "descLabel": "Description (Optional)",
+    "createButton": "Create List",
+    "creating": "Creating...",
+    "empty": "No reading lists yet. Create your first list above.",
+    "deleteList": "Delete List",
+    "removeBook": "Remove",
+    "exportPdf": "Export PDF",
+    "exportCsv": "Export CSV",
+    "bookCount": "{{count}} books",
+    "addToList": "Save to List",
+    "addedToList": "Added to reading list.",
+    "noListsYet": "No reading lists created yet."
+  },
+  "requestBook": {
+    "navLabel": "Request a Book",
+    "title": "Request a Book",
+    "subtitle": "Can't find an edition in our catalog? Tell us the title or ISBN and our booksellers will try to source it.",
+    "bookTitle": "Book Title",
+    "author": "Author",
+    "isbn": "ISBN-10 or ISBN-13",
+    "language": "Language",
+    "email": "Your Email",
+    "notes": "Additional Notes",
+    "submit": "Submit Request",
+    "submitting": "Submitting...",
+    "success": "Thank you! Your book request has been received."
   }
 }

@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 @theme {
-  /* Colors — LivreMoi.ma Stitch Design Tokens */
+  /* Colors — BookMe.ma Stitch Design Tokens */
   --color-background: #FFFFFF;
   --color-on-background: #111111;
   --color-surface: #FFFFFF;
@@ -108,6 +108,37 @@
   --ease-surface-exit: cubic-bezier(0.3, 0, 1, 1);
 }
 
+/* Warm paper reading theme — preserves high-contrast text, brand red, and dark header/footer */
+[data-theme="paper"] {
+  --color-background: #FAF7F2;
+  --color-surface: #FAF7F2;
+  --color-surface-container: #F2ECE1;
+  --color-surface-variant: #E8E0D2;
+  --color-outline-variant: #DDD4C4;
+  --color-on-background: #111111;
+  --color-on-surface: #111111;
+  --color-primary: #CC0000;
+  --color-primary-hover: #A30000;
+}
+
+/* Dark reading theme — deep literary charcoal with crisp contrast */
+[data-theme="dark"] {
+  --color-background: #121212;
+  --color-surface: #1A1A1A;
+  --color-surface-container: #242424;
+  --color-surface-variant: #2E2E2E;
+  --color-outline-variant: #383838;
+  --color-on-background: #F3F3F3;
+  --color-on-surface: #F3F3F3;
+  --color-on-surface-variant: #B5B5B5;
+  --color-primary: #E01B1B;
+  --color-primary-hover: #F02E2E;
+  --color-primary-container: #3D1212;
+  --color-on-primary-container: #FFD9D9;
+  --color-secondary-container: #123325;
+  --color-on-secondary-container: #A6F4C5;
+}
+
 @layer base {
   html {
     font-family: var(--font-sans);
@@ -129,6 +160,7 @@
   body {
     margin: 0;
     min-height: 100vh;
+    overflow-x: clip;
   }
 
   [dir="rtl"] body {
@@ -153,6 +185,8 @@
 
 .no-scrollbar {
   scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
 }
 .no-scrollbar::-webkit-scrollbar {
   display: none;
@@ -331,6 +365,51 @@
   will-change: opacity, transform;
 }
 
+/* Subtle fast entrance for modals, popovers, and reveals */
+@keyframes fade-in-fast {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.fade-in-fast {
+  animation: fade-in-fast 150ms ease-out forwards;
+  will-change: opacity, transform;
+}
+
+/* Subtle hover elevation for book cards */
+.book-card-lift {
+  transition: transform 180ms ease-out, box-shadow 180ms ease-out;
+}
+
+.book-card-lift:hover,
+.book-card-lift:focus-within {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(17, 17, 17, 0.08);
+}
+
+/* Slim bottom sticky bar slide-up */
+@keyframes sticky-bar-enter {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.sticky-bar-enter {
+  animation: sticky-bar-enter 180ms ease-out forwards;
+  will-change: opacity, transform;
+}
+
 /* Horizontal curated row — smooth snap scrolling on mobile/tablet */
 .curated-row {
   display: flex;
@@ -338,6 +417,7 @@
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
   scroll-padding-inline: 0.25rem;
   padding-bottom: 0.5rem;
   scrollbar-width: thin;
@@ -365,6 +445,28 @@
   background-color: var(--color-outline);
 }
 
+@media (max-width: 640px) {
+  button,
+  a[href],
+  [role="tab"],
+  input,
+  select,
+  textarea {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .curated-row {
+    scroll-padding-inline: 0.75rem;
+    padding-bottom: 0.75rem;
+  }
+
+  .touch-target {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .marquee-container {
     overflow-x: auto;
@@ -390,9 +492,20 @@
 
   .hero-float-ring,
   .megamenu-panel,
-  .toast-in {
+  .toast-in,
+  .fade-in-fast,
+  .sticky-bar-enter {
     animation: none;
     will-change: auto;
+  }
+
+  .book-card-lift {
+    transition: none;
+  }
+
+  .book-card-lift:hover,
+  .book-card-lift:focus-within {
+    transform: none;
   }
 
   .hero-cover-1,

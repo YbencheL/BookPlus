@@ -9,7 +9,7 @@ import {
 } from 'react';
 import { getCurrentUser, googleLogin, loginUser, registerUser } from '../lib/api.js';
 
-const TOKEN_STORAGE_KEY = 'livremoiplus_token';
+const TOKEN_STORAGE_KEY = 'bookme_token';
 const AuthContext = createContext(null);
 
 function readStoredToken() {

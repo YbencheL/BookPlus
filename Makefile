@@ -19,7 +19,7 @@ status:
 	$(COMPOSE) ps
 
 db-shell:
-	$(COMPOSE) exec postgres psql -U $${POSTGRES_USER:-livremoiplus} -d $${POSTGRES_DB:-livremoiplus_db}
+	$(COMPOSE) exec postgres psql -U $${POSTGRES_USER:-bookme} -d $${POSTGRES_DB:-bookme_db}
 
 test:
 	backend/mvnw -f backend/pom.xml test

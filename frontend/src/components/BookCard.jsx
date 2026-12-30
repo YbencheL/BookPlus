@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Heart, Loader2, ShoppingCart } from 'lucide-react';
+import { Eye, Heart, Loader2, ShoppingCart } from 'lucide-react';
 import BookCover from './BookCover.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useCart } from '../context/CartContext.jsx';
 import { useI18n } from '../context/I18nContext.jsx';
+import { useQuickPreview } from '../context/QuickPreviewContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { addToWishlist, removeFromWishlist } from '../lib/api.js';
 import {
@@ -21,6 +22,7 @@ export default function BookCard({ book }) {
   const { t } = useI18n();
   const { token, isAuthenticated } = useAuth();
   const { addItem } = useCart();
+  const { openQuickPreview } = useQuickPreview();
   const { showToast } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
@@ -50,19 +52,21 @@ export default function BookCard({ book }) {
     navigate('/auth', { state: { from: `${location.pathname}${location.search}` } });
   }
 
+  function handleQuickPreview(event) {
+    event.preventDefault();
+    event.stopPropagation();
+    openQuickPreview(book);
+  }
+
   async function handleQuickAdd(event) {
     event.preventDefault();
     event.stopPropagation();
 
-    if (!isAuthenticated) {
-      redirectGuestToAuth();
-      return;
-    }
     if (!book.inStock || adding || book.id === undefined || book.id === null) return;
 
     setAdding(true);
     try {
-      await addItem(book.id, 1);
+      await addItem(book.id, 1, book);
       showToast({
         message: t('toast.addedToCart'),
         variant: 'success',
@@ -125,13 +129,13 @@ export default function BookCard({ book }) {
   }
 
   return (
-    <article className="group bg-white border border-outline-variant rounded-lg p-3 flex flex-col justify-between gap-2.5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md h-full">
+    <article className="book-card-lift group bg-surface border border-outline-variant rounded-lg p-3 flex flex-col justify-between gap-2.5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md h-full">
       <div className="flex flex-col gap-2.5">
-        {/* Book Cover with paired top-start badges + floating circular Heart */}
+        {/* Book Cover with paired top-start badges + floating circular Quick Preview & Heart */}
         <div className="relative aspect-[3/4] rounded bg-surface-container overflow-hidden">
           <Link
             to={path}
-            className="block w-full h-full"
+            className="block w-full h-full transition-transform duration-200 group-hover:scale-[1.03]"
             aria-label={t('bookCard.viewAria', { title: book.title })}
           >
             <BookCover
@@ -140,7 +144,7 @@ export default function BookCard({ book }) {
               title={book.title}
               author={authorLabel}
               language={book.language}
-              className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-[1.03]"
+              className="w-full h-full object-cover"
             />
           </Link>
 
@@ -157,6 +161,17 @@ export default function BookCard({ book }) {
               </span>
             )}
           </div>
+
+          {/* Floating circular Quick Preview button top-end */}
+          <button
+            type="button"
+            onClick={handleQuickPreview}
+            aria-label={t('quickPreview.trigger')}
+            title={t('quickPreview.trigger')}
+            className="absolute top-2 end-2 w-8 h-8 rounded-full bg-white/95 border border-outline-variant/60 text-on-surface hover:text-primary hover:border-primary shadow-md inline-flex items-center justify-center opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 transition-all duration-150"
+          >
+            <Eye className="w-4 h-4" aria-hidden="true" />
+          </button>
 
           {/* Floating circular white Heart button bottom-end */}
           <button

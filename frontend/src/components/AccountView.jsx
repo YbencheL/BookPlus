@@ -1,20 +1,29 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertCircle,
+  Bell,
+  BookOpen,
   CheckCircle2,
   Download,
   FileText,
+  Globe,
   Heart,
+  Library,
   Loader2,
   LogOut,
   MapPin,
+  Moon,
   Package,
   Plus,
+  Settings,
   ShoppingCart,
+  Sun,
   Trash2,
   User,
 } from 'lucide-react';
 import BookCover from './BookCover.jsx';
+import ReadingListsPanel from './ReadingListsPanel.jsx';
 import { formatMad, getBookPath, joinAuthors } from '../lib/format.js';
 
 const PREFERRED_LANGUAGES = [
@@ -110,6 +119,15 @@ export default function AccountView({
   onExportFavorites,
   exportingFormat = null,
   exportError = null,
+  lists = [],
+  listsLoading = false,
+  listsError = null,
+  listsCreating = false,
+  listsExportingId = null,
+  onCreateList,
+  onDeleteList,
+  onRemoveBookFromList,
+  onExportList,
   addresses = [],
   addressesLoading = false,
   addressesError = null,
@@ -122,19 +140,39 @@ export default function AccountView({
   onSetDefaultAddress,
   onDeleteAddress,
   cities = [],
+  notifications = [],
+  unreadCount = 0,
+  notifLoading = false,
+  onMarkNotificationRead,
+  onMarkAllNotificationsRead,
+  theme = 'light',
+  onThemeChange,
+  locale = 'en',
+  languages = [],
+  onLocaleChange,
   onLogout,
   t,
 }) {
+  const [notifFilter, setNotifFilter] = useState('all');
   const safeOrders = Array.isArray(orders) ? orders : [];
   const safeWishlist = Array.isArray(wishlist) ? wishlist : [];
+  const safeLists = Array.isArray(lists) ? lists : [];
   const safeAddresses = Array.isArray(addresses) ? addresses : [];
   const safeCities = Array.isArray(cities) ? cities : [];
+  const safeNotifications = Array.isArray(notifications) ? notifications : [];
+  const visibleNotifications =
+    notifFilter === 'unread'
+      ? safeNotifications.filter((item) => !item.read && !item.isRead)
+      : safeNotifications;
 
   const tabs = [
     { key: 'profile', label: t('account.profileTab'), icon: User, count: null },
     { key: 'orders', label: t('account.ordersTab'), icon: Package, count: safeOrders.length || null },
     { key: 'wishlist', label: t('account.wishlistTab'), icon: Heart, count: safeWishlist.length || null },
+    { key: 'lists', label: t('account.listsTab'), icon: Library, count: safeLists.length || null },
     { key: 'addresses', label: t('account.addressesTab'), icon: MapPin, count: safeAddresses.length || null },
+    { key: 'notifications', label: t('account.notificationsTab'), icon: Bell, count: unreadCount || null },
+    { key: 'preferences', label: t('account.preferencesTab'), icon: Settings, count: null },
   ];
 
   const inputClass =
@@ -607,6 +645,22 @@ export default function AccountView({
             </section>
           )}
 
+          {/* READING LISTS TAB */}
+          {activeTab === 'lists' && (
+            <ReadingListsPanel
+              lists={safeLists}
+              loading={listsLoading}
+              error={listsError}
+              creating={listsCreating}
+              exportingId={listsExportingId}
+              onCreateList={onCreateList}
+              onDeleteList={onDeleteList}
+              onRemoveBook={onRemoveBookFromList}
+              onExportList={onExportList}
+              t={t}
+            />
+          )}
+
           {/* ADDRESSES TAB */}
           {activeTab === 'addresses' && (
             <section
@@ -821,6 +875,263 @@ export default function AccountView({
                     </li>
                   ))}
                 </ul>
+              )}
+            </section>
+          )}
+
+          {activeTab === 'notifications' && (
+            <section
+              aria-labelledby="account-notifications-heading"
+              className="flex flex-col gap-5 fade-in-fast"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <h2
+                    id="account-notifications-heading"
+                    className="font-display text-headline-sm text-on-surface text-start"
+                  >
+                    {t('notifications.heading')}
+                  </h2>
+                  {unreadCount > 0 && (
+                    <span className="px-2 py-0.5 rounded-full bg-primary text-white text-label-sm font-semibold tabular-nums">
+                      {unreadCount}
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="inline-flex rounded-lg bg-surface-container p-1 gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setNotifFilter('all')}
+                      className={`px-3 py-1 rounded-md text-label-sm font-medium transition-colors duration-120 ${
+                        notifFilter === 'all'
+                          ? 'bg-surface text-on-surface shadow-sm'
+                          : 'text-on-surface-variant hover:text-on-surface'
+                      }`}
+                    >
+                      {t('account.filterAll')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setNotifFilter('unread')}
+                      className={`px-3 py-1 rounded-md text-label-sm font-medium transition-colors duration-120 ${
+                        notifFilter === 'unread'
+                          ? 'bg-surface text-on-surface shadow-sm'
+                          : 'text-on-surface-variant hover:text-on-surface'
+                      }`}
+                    >
+                      {t('account.filterUnread')}
+                    </button>
+                  </div>
+
+                  {unreadCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => onMarkAllNotificationsRead?.()}
+                      className="text-label-sm font-semibold text-primary hover:underline px-2 py-1"
+                    >
+                      {t('notifications.markAllRead')}
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {notifLoading ? (
+                <PanelSkeleton t={t} />
+              ) : visibleNotifications.length === 0 ? (
+                <div className="bg-surface-container rounded-lg p-8 flex flex-col items-center gap-2 text-center">
+                  <Bell className="w-8 h-8 text-on-surface-variant" aria-hidden="true" />
+                  <p className="text-body-md text-on-surface-variant">
+                    {notifFilter === 'unread'
+                      ? t('account.noUnread')
+                      : t('notifications.empty')}
+                  </p>
+                </div>
+              ) : (
+                <ul className="flex flex-col gap-2.5">
+                  {visibleNotifications.map((item) => {
+                    const isUnread = !item.read && !item.isRead;
+                    const body = (
+                      <div className="flex items-start justify-between gap-3 w-full">
+                        <div className="flex items-start gap-2.5 min-w-0 text-start">
+                          <span
+                            className={`w-2 h-2 rounded-full mt-2 shrink-0 ${
+                              isUnread ? 'bg-primary' : 'bg-transparent'
+                            }`}
+                            aria-hidden="true"
+                          />
+                          <div className="flex flex-col gap-0.5 min-w-0">
+                            <p className="text-label-lg text-on-surface font-semibold">
+                              {item.title}
+                            </p>
+                            {item.message && (
+                              <p className="text-body-md text-on-surface-variant leading-relaxed">
+                                {item.message}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                        {item.createdAt && (
+                          <span className="text-label-sm text-on-surface-variant whitespace-nowrap shrink-0">
+                            {formatOrderDate(item.createdAt)}
+                          </span>
+                        )}
+                      </div>
+                    );
+
+                    return (
+                      <li
+                        key={item.id}
+                        className={`rounded-lg p-4 transition-colors duration-120 ${
+                          isUnread
+                            ? 'bg-primary-container/35 border border-primary/20'
+                            : 'bg-surface-container border border-transparent'
+                        }`}
+                      >
+                        {item.linkUrl ? (
+                          <Link
+                            to={item.linkUrl}
+                            onClick={() => isUnread && onMarkNotificationRead?.(item.id)}
+                            className="block"
+                          >
+                            {body}
+                          </Link>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => isUnread && onMarkNotificationRead?.(item.id)}
+                            className="w-full text-start"
+                          >
+                            {body}
+                          </button>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+          )}
+
+          {activeTab === 'preferences' && (
+            <section
+              aria-labelledby="account-preferences-heading"
+              className="flex flex-col gap-6 fade-in-fast"
+            >
+              <div className="flex flex-col gap-1 text-start">
+                <h2
+                  id="account-preferences-heading"
+                  className="font-display text-headline-sm text-on-surface"
+                >
+                  {t('account.preferencesHeading')}
+                </h2>
+                <p className="text-body-md text-on-surface-variant">
+                  {t('account.preferencesDesc')}
+                </p>
+              </div>
+
+              {/* Reading Theme Picker */}
+              <div className="flex flex-col gap-3">
+                <h3 className="text-title-md text-on-surface font-semibold text-start">
+                  {t('account.themeHeading')}
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  {[
+                    {
+                      key: 'light',
+                      label: t('account.themeLight'),
+                      desc: t('account.themeLightDesc'),
+                      swatch: 'bg-white border-gray-200',
+                      Icon: Sun,
+                    },
+                    {
+                      key: 'paper',
+                      label: t('account.themePaper'),
+                      desc: t('account.themePaperDesc'),
+                      swatch: 'bg-[#FAF7F2] border-[#DDD4C4]',
+                      Icon: BookOpen,
+                    },
+                    {
+                      key: 'dark',
+                      label: t('account.themeDark'),
+                      desc: t('account.themeDarkDesc'),
+                      swatch: 'bg-[#1A1A1A] border-[#383838]',
+                      Icon: Moon,
+                    },
+                  ].map((option) => {
+                    const OptionIcon = option.Icon;
+                    const active = theme === option.key;
+                    return (
+                      <button
+                        key={option.key}
+                        type="button"
+                        onClick={() => onThemeChange?.(option.key)}
+                        aria-pressed={active}
+                        className={`rounded-xl p-4 flex flex-col gap-3 text-start transition-all duration-150 border ${
+                          active
+                            ? 'bg-primary-container/35 border-primary ring-1 ring-primary'
+                            : 'bg-surface-container border-outline-variant hover:border-on-surface/40'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2 w-full">
+                          <span
+                            className={`w-10 h-7 rounded-md border ${option.swatch}`}
+                            aria-hidden="true"
+                          />
+                          <OptionIcon
+                            className={`w-4 h-4 shrink-0 ${
+                              active ? 'text-primary' : 'text-on-surface-variant'
+                            }`}
+                            aria-hidden="true"
+                          />
+                        </div>
+                        <div className="flex flex-col gap-0.5">
+                          <span className="text-label-lg text-on-surface font-semibold">
+                            {option.label}
+                          </span>
+                          <span className="text-label-sm text-on-surface-variant">
+                            {option.desc}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Language Picker */}
+              {Array.isArray(languages) && languages.length > 0 && (
+                <div className="flex flex-col gap-3 pt-2">
+                  <div className="flex items-center gap-2">
+                    <Globe className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+                    <h3 className="text-title-md text-on-surface font-semibold text-start">
+                      {t('account.languageHeading')}
+                    </h3>
+                  </div>
+                  <div className="flex flex-wrap gap-2.5">
+                    {languages.map((lang) => {
+                      const code = typeof lang === 'string' ? lang : lang.code;
+                      const label = typeof lang === 'string' ? lang.toUpperCase() : lang.label || lang.name || code;
+                      const active = String(locale).toLowerCase() === String(code).toLowerCase();
+                      return (
+                        <button
+                          key={code}
+                          type="button"
+                          onClick={() => onLocaleChange?.(code)}
+                          aria-pressed={active}
+                          className={`px-4 py-2.5 rounded-lg text-label-md font-semibold transition-colors duration-120 border ${
+                            active
+                              ? 'bg-primary text-on-primary border-primary'
+                              : 'bg-surface-container text-on-surface border-outline-variant hover:border-on-surface/40'
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               )}
             </section>
           )}

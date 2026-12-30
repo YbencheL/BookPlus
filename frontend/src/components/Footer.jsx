@@ -69,6 +69,12 @@ export default function Footer() {
             >
               {t('footer.trackOrderLink')}
             </Link>
+            <Link
+              to="/request-book"
+              className="text-body-sm text-white/65 hover:text-white transition-colors duration-120"
+            >
+              {t('requestBook.navLabel')}
+            </Link>
           </div>
         </div>
 

@@ -96,16 +96,16 @@ export default function IrlGallery({
       onKeyDown={handleKeyDown}
       aria-label={t('gallery.ariaLabel')}
     >
-      {/* Main Viewer */}
-      <div className="group relative bg-surface border border-outline-variant rounded-lg overflow-hidden">
-        <div className="relative aspect-[4/3] w-full bg-surface-container flex items-center justify-center overflow-hidden">
+      {/* Main Viewer — Open editorial book stage */}
+      <div className="group relative rounded-xl overflow-hidden bg-surface-container/65 px-6 py-8 sm:px-10 sm:py-10">
+        <div className="relative aspect-[4/3] max-h-[480px] mx-auto flex items-center justify-center">
           <BookCover
             src={activeSlide.src}
             alt={activeSlide.alt}
             title={title}
             author={author}
             language={language}
-            className="w-full h-full object-contain bg-surface-container transition-transform duration-200 group-hover:scale-[1.02]"
+            className="max-h-full max-w-full w-auto h-auto object-contain rounded-sm shadow-[0_18px_40px_-16px_rgba(17,17,17,0.35)] transition-transform duration-200 group-hover:scale-[1.02]"
           />
 
           {hasMultiple && (
@@ -114,7 +114,7 @@ export default function IrlGallery({
                 type="button"
                 onClick={() => goTo(activeIndex - 1)}
                 aria-label={t('gallery.prevPhoto')}
-                className="absolute start-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-surface/90 hover:bg-surface text-on-surface border border-outline-variant flex items-center justify-center shadow-sm transition-colors duration-120"
+                className="absolute start-0 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-surface/90 hover:bg-surface text-on-surface flex items-center justify-center shadow-sm transition-colors duration-120"
               >
                 <ChevronLeft className="w-5 h-5 rtl:rotate-180" aria-hidden="true" />
               </button>
@@ -122,26 +122,26 @@ export default function IrlGallery({
                 type="button"
                 onClick={() => goTo(activeIndex + 1)}
                 aria-label={t('gallery.nextPhoto')}
-                className="absolute end-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-surface/90 hover:bg-surface text-on-surface border border-outline-variant flex items-center justify-center shadow-sm transition-colors duration-120"
+                className="absolute end-0 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-surface/90 hover:bg-surface text-on-surface flex items-center justify-center shadow-sm transition-colors duration-120"
               >
                 <ChevronRight className="w-5 h-5 rtl:rotate-180" aria-hidden="true" />
               </button>
 
               <span
                 dir="ltr"
-                className="absolute bottom-3 end-3 px-2.5 py-1 rounded-full bg-on-surface/80 text-surface text-label-sm tabular-nums"
+                className="absolute bottom-0 end-0 px-2.5 py-1 rounded-full bg-on-surface/80 text-surface text-label-sm tabular-nums"
               >
                 {activeIndex + 1} / {slides.length}
               </span>
             </>
           )}
         </div>
+      </div>
 
-        {/* Caption Bar */}
-        <div className="p-3 bg-surface border-t border-outline-variant flex items-center gap-2">
-          <Camera className="w-[18px] h-[18px] text-secondary shrink-0" aria-hidden="true" />
-          <span className="text-label-md text-on-surface">{activeSlide.caption}</span>
-        </div>
+      {/* Minimal inline caption */}
+      <div className="flex items-center gap-2 px-1 -mt-2 text-on-surface-variant">
+        <Camera className="w-4 h-4 text-secondary shrink-0" aria-hidden="true" />
+        <span className="text-label-sm">{activeSlide.caption}</span>
       </div>
 
       {/* Angle-Labeled Thumbnail Strip (hidden cleanly for 1-photo books) */}

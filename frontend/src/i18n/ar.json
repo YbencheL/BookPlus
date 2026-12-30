@@ -1,6 +1,6 @@
 {
   "common": {
-    "brandName": "LivreMoi.ma",
+    "brandName": "BookMe.ma",
     "brandTagline": "مكتبة إلكترونية بالمغرب",
     "inStock": "متوفر",
     "inStockReady": "متوفر — جاهز للشحن",
@@ -114,8 +114,8 @@
   "footer": {
     "description": "مكتبتك الإلكترونية الرائدة في المغرب للأدب والكتب الكلاسيكية والخيال العلمي والشباب والمؤلفين المغاربة.",
     "bookstoresHeading": "مكتباتنا",
-    "casablancaAddress": "الدار البيضاء: 6 زنقة عبد الرحمان الكواكبي، غوتيي",
-    "rabatAddress": "الرباط: 3 شارع الأطلس، أكدال",
+    "casablancaAddress": "الدار البيضاء: 123 شارع تجريبي، الدار البيضاء",
+    "rabatAddress": "الرباط: 456 شارع تجريبي، الرباط",
     "infoHeading": "التنقل",
     "infoAriaLabel": "روابط التذييل",
     "aboutLink": "من نحن",
@@ -130,10 +130,10 @@
     "privacyLink": "سياسة الخصوصية",
     "catalogLink": "تصفح الفهرس",
     "customerCareHeading": "خدمة الزبناء",
-    "email": "contact@livremoi.ma",
+    "email": "contact@bookme.ma",
     "hours": "الإثنين–السبت 09:30–19:30",
     "whatsappSupport": "دعم واتساب",
-    "copyright": "© 2026 LivreMoiPlus المغرب. جميع الحقوق محفوظة.",
+    "copyright": "© 2026 BookMe المغرب. جميع الحقوق محفوظة.",
     "citiesFooter": "الدار البيضاء  •  الرباط  •  مراكش",
     "paymentsAccepted": "نقبل الدفع عند الاستلام والبطاقات البنكية المغربية"
   },
@@ -240,6 +240,40 @@
   "whatsapp": {
     "supportLabel": "دعم واتساب"
   },
+  "recentViewed": {
+    "title": "شوهد مؤخراً",
+    "clear": "مسح السجل",
+    "similarBadge": "مشابه",
+    "youMayLike": "قد يعجبك أيضاً",
+    "continueTitle": "واصل الاستكشاف",
+    "continueDesc": "تصفح آلاف الإصدارات بالفرنسية والإنجليزية والعربية والمغربية.",
+    "browseAll": "تصفح الفهرس"
+  },
+  "quickPreview": {
+    "trigger": "معاينة سريعة",
+    "close": "إغلاق المعاينة",
+    "viewDetails": "عرض التفاصيل الكاملة",
+    "noSynopsis": "التفاصيل الكاملة والمواصفات متوفرة في صفحة الكتاب."
+  },
+  "theme": {
+    "paperMode": "وضع الورق الدافئ",
+    "paperModeHint": "خلفية كريمية مريحة للقراءة"
+  },
+  "stockAlert": {
+    "heading": "أخبرني عند توفر الكتاب",
+    "desc": "اترك بريدك الإلكتروني وسنُعلمك فور عودة هذه الطبعة إلى المخزون.",
+    "placeholder": "you@example.ma",
+    "submit": "نبّهني",
+    "submitting": "جارٍ الحفظ...",
+    "success": "تم تسجيلك في قائمة تنبيهات التوفر!",
+    "error": "تعذّر تسجيل التنبيه. يرجى المحاولة مجدداً."
+  },
+  "notifications": {
+    "heading": "الإشعارات",
+    "empty": "لا توجد إشعارات جديدة.",
+    "markAllRead": "تحديد الكل كمقروء",
+    "unreadCount": "{{count}} غير مقروء"
+  },
   "catalog": {
     "headingAll": "جميع الكتب",
     "headingSearch": "نتائج البحث عن «{{query}}»",
@@ -271,6 +305,8 @@
     "chipAuthor": "المؤلف: {{author}}",
     "allAuthors": "جميع المؤلفين",
     "noAuthorsFound": "لم يتم العثور على مؤلفين.",
+    "categorySearchPlaceholder": "ابحث عن تصنيف...",
+    "noCategoriesFound": "لم يتم العثور على تصنيفات.",
     "activeFiltersAria": "المرشحات النشطة",
     "removeFilterAria": "إزالة المرشح {{label}}",
     "chipQuery": "بحث: {{query}}",
@@ -385,9 +421,9 @@
   "auth": {
     "loginTab": "تسجيل الدخول",
     "registerTab": "إنشاء حساب",
-    "loginTitle": "مرحباً بعودتك إلى LivreMoi.ma",
+    "loginTitle": "مرحباً بعودتك إلى BookMe.ma",
     "loginSubtitle": "سجّل دخولك للوصول إلى ملفك الشخصي والاستعداد لطلبات أسرع عبر المغرب.",
-    "registerTitle": "أنشئ حسابك على LivreMoi.ma",
+    "registerTitle": "أنشئ حسابك على BookMe.ma",
     "registerSubtitle": "احفظ مدينتك ولغة قراءتك المفضلة لتجربة تسوق أكثر سلاسة.",
     "fullNameLabel": "الاسم الكامل",
     "fullNamePlaceholder": "أمينة بنعلي",
@@ -397,7 +433,7 @@
     "passwordPlaceholder": "أدخل كلمة المرور",
     "passwordHint": "8 أحرف على الأقل.",
     "phoneLabel": "رقم الهاتف",
-    "phonePlaceholder": "+212 6 00 12 34 56",
+    "phonePlaceholder": "+212 6 00 00 00 00",
     "cityLabel": "المدينة",
     "cityPlaceholder": "الدار البيضاء",
     "preferredLanguageLabel": "لغة القراءة المفضلة",
@@ -405,7 +441,7 @@
     "submitRegister": "إنشاء الحساب",
     "submittingLogin": "جارٍ تسجيل الدخول...",
     "submittingRegister": "جارٍ إنشاء الحساب...",
-    "switchToRegisterPrompt": "جديد على LivreMoi.ma؟",
+    "switchToRegisterPrompt": "جديد على BookMe.ma؟",
     "switchToRegisterAction": "أنشئ حساباً",
     "switchToLoginPrompt": "لديك حساب بالفعل؟",
     "switchToLoginAction": "سجّل دخولك",
@@ -456,11 +492,11 @@
       },
       "pickup": {
         "q": "هل يمكنني استلام طلبي من مكتباتكم بالدار البيضاء أو الرباط؟",
-        "a": "نعم، الاستلام من المكتبة مجاني في فرعينا: الدار البيضاء (6 زنقة عبد الرحمان الكواكبي، غوتيي) والرباط (3 شارع الأطلس، أكدال)، من الإثنين إلى السبت من 09:30 إلى 19:30."
+        "a": "نعم، الاستلام من المكتبة مجاني في فرعينا: الدار البيضاء (123 شارع تجريبي، الدار البيضاء) والرباط (456 شارع تجريبي، الرباط)، من الإثنين إلى السبت من 09:30 إلى 19:30."
       },
       "returns": {
         "q": "ما هي سياسة الإرجاع إذا وصل الكتاب متضرراً؟",
-        "a": "تُغلّف جميع الطلبات بحماية كرتونية مقوّاة. إذا وصل كتاب متضرراً أو بطبعة خاطئة، تواصل معنا خلال 7 أيام عبر واتساب أو contact@livremoi.ma لاستبداله مجاناً أو استرداد المبلغ كاملاً."
+        "a": "تُغلّف جميع الطلبات بحماية كرتونية مقوّاة. إذا وصل كتاب متضرراً أو بطبعة خاطئة، تواصل معنا خلال 7 أيام عبر واتساب أو contact@bookme.ma لاستبداله مجاناً أو استرداد المبلغ كاملاً."
       }
     },
     "ctaTitle": "هل لديك سؤال آخر؟",
@@ -468,7 +504,7 @@
     "ctaButton": "اتصل بنا"
   },
   "contact": {
-    "title": "تواصل مع LivreMoi.ma",
+    "title": "تواصل مع BookMe.ma",
     "subtitle": "هل تحتاج مساعدة في تتبع طلب، أو طلب طبعة محددة، أو التحقق من التوفر في الدار البيضاء أو الرباط؟ أرسل لنا رسالة أدناه.",
     "fullNameLabel": "الاسم الكامل",
     "fullNamePlaceholder": "اسمك",
@@ -476,12 +512,12 @@
     "emailPlaceholder": "you@example.ma",
     "topicLabel": "الموضوع",
     "orderNumberLabel": "رقم الطلب (اختياري)",
-    "orderNumberPlaceholder": "#LM-84912",
+    "orderNumberPlaceholder": "#BM-84912",
     "messageLabel": "الرسالة",
     "messagePlaceholder": "أخبرنا كيف يمكننا مساعدتك...",
     "submitButton": "إرسال الرسالة",
     "submittedTitle": "تم التحقق من النموذج محلياً.",
-    "submittedBody": "حفظ الرسائل إلكترونياً غير متاح بعد — يرجى مراسلة contact@livremoi.ma للاستفسارات العاجلة.",
+    "submittedBody": "حفظ الرسائل إلكترونياً غير متاح بعد — يرجى مراسلة contact@bookme.ma للاستفسارات العاجلة.",
     "topics": {
       "orderStatus": "حالة الطلب والتوصيل",
       "bookRequest": "طلب كتاب / استفسار عن ردمك",
@@ -497,8 +533,8 @@
     "storeTitle": "مكتبة {{city}}",
     "casablancaCity": "الدار البيضاء",
     "rabatCity": "الرباط",
-    "casablancaFullAddress": "6 زنقة عبد الرحمان الكواكبي، حي غوتيي، الدار البيضاء",
-    "rabatFullAddress": "3 شارع الأطلس، حي أكدال، الرباط",
+    "casablancaFullAddress": "123 شارع تجريبي، الدار البيضاء",
+    "rabatFullAddress": "456 شارع تجريبي، الرباط",
     "storeHours": "الإثنين–السبت: 09:30 – 19:30",
     "whatsappTitle": "دعم الزبناء عبر واتساب",
     "whatsappDesc": "تحدث مباشرة مع فريق المكتبة للتحقق الفوري من التوفر أو مستجدات التوصيل."
@@ -507,11 +543,11 @@
     "title": "سياسة الخصوصية",
     "updated": "آخر تحديث: دجنبر 2026 • متوافقة مع القانون المغربي 09-08",
     "s1Title": "1. المعلومات التي نجمعها",
-    "s1Body": "عند إنشاء حساب على LivreMoi.ma أو تقديم طلب، نجمع فقط البيانات اللازمة لتوصيل كتبك: اسمك وبريدك الإلكتروني ورقم هاتفك المغربي وعنوان التوصيل.",
+    "s1Body": "عند إنشاء حساب على BookMe.ma أو تقديم طلب، نجمع فقط البيانات اللازمة لتوصيل كتبك: اسمك وبريدك الإلكتروني ورقم هاتفك المغربي وعنوان التوصيل.",
     "s2Title": "2. كيف نستخدم بياناتك",
     "s2Body": "تُستخدم معلوماتك حصرياً لمعالجة الطلبات وتنسيق التوصيل داخل المغرب وإرسال تحديثات الطلب وحفظ كتبك المفضلة وسجل طلباتك. لا نبيع أو نؤجر بياناتك الشخصية لأي طرف ثالث.",
     "s3Title": "3. الأداء والأمان",
-    "s3Body": "تتم معالجة المدفوعات الإلكترونية عبر بوابة مركز النقديات البنكية المشفّرة. لا يحتفظ LivreMoi.ma أبداً برقم بطاقتك البنكية على خوادمه، ويمكنك دائماً اختيار الدفع عند الاستلام.",
+    "s3Body": "تتم معالجة المدفوعات الإلكترونية عبر بوابة مركز النقديات البنكية المشفّرة. لا يحتفظ BookMe.ma أبداً برقم بطاقتك البنكية على خوادمه، ويمكنك دائماً اختيار الدفع عند الاستلام.",
     "s4Title": "4. حقوقك (القانون 09-08)",
     "s4BodyPrefix": "طبقاً للقانون المغربي رقم 09-08 المتعلق بحماية الأشخاص الذاتيين تجاه معالجة المعطيات ذات الطابع الشخصي، يحق لك الاطلاع على بياناتك أو تعديلها أو حذفها في أي وقت من حسابك أو بمراسلتنا على",
     "s4BodySuffix": "."
@@ -557,7 +593,9 @@
     "itemsHeading": "الكتب المختارة",
     "decreaseQty": "إنقاص الكمية",
     "increaseQty": "زيادة الكمية",
-    "removeItem": "إزالة الكتاب"
+    "removeItem": "إزالة الكتاب",
+    "freeShippingUnlocked": "لقد حصلت على توصيل مجاني داخل المغرب!",
+    "freeShippingRemaining": "أضف {{amount}} للحصول على توصيل مجاني"
   },
   "checkout": {
     "heading": "إتمام الطلب",
@@ -599,7 +637,19 @@
     "saveAddressToggle": "حفظ هذا العنوان في حسابي",
     "makeDefaultToggle": "تعيين كعنوان افتراضي",
     "useNewAddress": "إضافة عنوان جديد",
-    "useSavedList": "اختيار عنوان محفوظ"
+    "useSavedList": "اختيار عنوان محفوظ",
+    "guestHeading": "إتمام الطلب كزائر",
+    "guestDesc": "أدخل بيانات التواصل لإتمام طلبك دون الحاجة لإنشاء حساب.",
+    "guestName": "الاسم الكامل",
+    "guestEmail": "البريد الإلكتروني",
+    "guestPhone": "رقم الهاتف",
+    "guestPhoneRequired": "يرجى إدخال رقم هاتفك للتوصيل.",
+    "guestSignInPrompt": "هل لديك حساب بالفعل؟",
+    "giftWrapLabel": "إضافة تغليف هدية (+15.00 د.م.)",
+    "giftWrapNote": "مغلف بورق كرافت مع شريط BookMe.ma.",
+    "giftNoteLabel": "رسالة هدية (اختياري)",
+    "giftNotePlaceholder": "اكتب رسالة قصيرة للمستلم...",
+    "giftFee": "تغليف الهدية"
   },
   "orders": {
     "heading": "تتبع الطلب",
@@ -638,14 +688,16 @@
     "paymentCMI": "البطاقة البنكية المغربية",
     "paymentCOD": "الدفع عند الاستلام",
     "placedTitle": "تم تأكيد الطلب!",
-    "placedDescription": "شكراً لطلبك من LivreMoi.ma. يعمل فريق المكتبة على تجهيز كتبك.",
+    "placedDescription": "شكراً لطلبك من BookMe.ma. يعمل فريق المكتبة على تجهيز كتبك.",
     "trackingHeading": "مراحل تجهيز الطلب",
     "cancelledDescription": "تم إلغاء هذا الطلب. تواصل مع خدمة الزبناء إذا كنت بحاجة إلى مساعدة.",
     "detailsHeading": "تفاصيل الطلب",
     "shippingCity": "المدينة",
     "shippingAddress": "عنوان التوصيل",
     "itemsCount": "كتب",
-    "trackOrder": "تتبع الطلب"
+    "trackOrder": "تتبع الطلب",
+    "giftWrapIncluded": "شامل تغليف الهدية",
+    "giftNoteLabel": "رسالة الهدية"
   },
   "account": {
     "heading": "حسابي",
@@ -689,7 +741,23 @@
     "profileTab": "الملف الشخصي",
     "ordersTab": "الطلبات",
     "wishlistTab": "المفضلة",
+    "listsTab": "قوائم القراءة",
     "addressesTab": "العناوين",
+    "notificationsTab": "الإشعارات",
+    "preferencesTab": "التفضيلات",
+    "preferencesHeading": "تفضيلات القراءة والتصفح",
+    "preferencesDesc": "اختر مظهر القراءة ولغة المتجر المفضلة لديك.",
+    "themeHeading": "مظهر القراءة",
+    "languageHeading": "لغة المتجر",
+    "themeLight": "فاتح",
+    "themeLightDesc": "واجهة بيضاء واضحة",
+    "themePaper": "ورق دافئ",
+    "themePaperDesc": "خلفية كريمية مريحة",
+    "themeDark": "داكن",
+    "themeDarkDesc": "فحمي هادئ مريح للعين",
+    "filterAll": "الكل",
+    "filterUnread": "غير مقروءة",
+    "noUnread": "لا توجد إشعارات غير مقروءة.",
     "navLabel": "أقسام الحساب",
     "emailReadOnly": "لا يمكن تغيير البريد الإلكتروني.",
     "savingProfile": "جارٍ الحفظ...",
@@ -719,11 +787,13 @@
     "title": "لوحة تحكم الإدارة",
     "subtitle": "إدارة مخزون الكتب، والاستيراد برقم ردمك، وصور الكتب الحقيقية، وطلبات الزبناء.",
     "accessDeniedTitle": "صلاحية المدير مطلوبة",
-    "accessDeniedDesc": "هذا القسم مخصص لمديري LivreMoi.ma فقط.",
+    "accessDeniedDesc": "هذا القسم مخصص لمديري BookMe.ma فقط.",
     "tabs": {
       "books": "الكتب",
-      "images": "الصور الحقيقية",
-      "orders": "الطلبات"
+      "alerts": "تنبيهات المخزون",
+      "images": "إضافة وتعديل الكتب",
+      "orders": "الطلبات",
+      "requests": "طلبات الكتب"
     },
     "importHeading": "استيراد كتاب برقم ردمك",
     "importIsbn": "ردمك-10 أو ردمك-13",
@@ -757,6 +827,18 @@
     "saveBook": "حفظ الكتاب",
     "saving": "جارٍ الحفظ...",
     "bookSaved": "تم إنشاء الكتاب بنجاح.",
+    "editBook": "تعديل",
+    "editBookHeading": "تعديل الكتاب",
+    "updateBook": "تحديث الكتاب",
+    "bookUpdated": "تم تحديث الكتاب بنجاح.",
+    "isbnAutofillLabel": "تعبئة تلقائية برقم ردمك",
+    "isbnAutofillButton": "تعبئة تلقائية",
+    "isbnAutofilling": "جارٍ البحث...",
+    "isbnAutofillSuccess": "تم جلب تفاصيل الكتاب! راجعها أو عدّل الغلاف قبل الحفظ.",
+    "isbnAutofillHint": "يجلب العنوان والمؤلفين والنبذة والغلاف لتتمكن من مراجعة وتعديل كل شيء قبل الحفظ.",
+    "coverPreview": "معاينة الغلاف",
+    "inlineGalleryHeading": "صور ومعرض الكتاب",
+    "inlineGallerySaveFirst": "احفظ الكتاب أولاً لتتمكن من رفع صور حقيقية إضافية.",
     "cancel": "إلغاء",
     "imagesHeading": "معرض صور الكتاب الحقيقية",
     "selectBook": "اختر كتاباً",
@@ -780,6 +862,70 @@
     "customer": "الزبون",
     "orderTotal": "الإجمالي",
     "updateStatus": "تحديث الحالة",
-    "statusUpdated": "تم تحديث حالة الطلب."
+    "statusUpdated": "تم تحديث حالة الطلب.",
+    "analytics": {
+      "heading": "نظرة عامة على المتجر",
+      "totalOrders": "إجمالي الطلبات",
+      "pendingOrders": "طلبات معلقة",
+      "revenue": "الإيرادات",
+      "lowStock": "مخزون منخفض",
+      "lowStockHeading": "تنبيهات انخفاض المخزون",
+      "lowStockAlerts": "تنبيهات انخفاض المخزون",
+      "restock": "إعادة التزويد",
+      "restockQty": "الكمية",
+      "restocked": "تم تحديث المخزون بنجاح.",
+      "noLowStock": "جميع الكتب النشطة متوفرة بكميات جيدة.",
+      "newStock": "المخزون الجديد",
+      "searchPlaceholder": "ابحث بالعنوان أو رقم ردمك...",
+      "noSearchMatches": "لا توجد كتب منخفضة المخزون مطابقة لبحثك.",
+      "pageStatus": "صفحة {{page}} من {{total}} ({{count}} عنصر)",
+      "prev": "السابق",
+      "next": "التالي"
+    },
+    "requests": {
+      "heading": "طلبات الكتب من الزبناء",
+      "empty": "لا توجد طلبات كتب بعد.",
+      "importIsbn": "استيراد ردمك",
+      "markImported": "تعيين كمستورد",
+      "reject": "رفض",
+      "status": {
+        "PENDING": "قيد الانتظار",
+        "IMPORTED": "تم الاستيراد",
+        "REJECTED": "مرفوض"
+      }
+    }
+  },
+  "lists": {
+    "heading": "قوائم القراءة",
+    "subtitle": "نظّم كتبك في قوائم مخصصة وصدّرها بصيغة PDF أو CSV.",
+    "createHeading": "إنشاء قائمة جديدة",
+    "nameLabel": "اسم القائمة",
+    "namePlaceholder": "قراءات الصيف، فلسفة...",
+    "descLabel": "الوصف (اختياري)",
+    "createButton": "إنشاء القائمة",
+    "creating": "جارٍ الإنشاء...",
+    "empty": "لا توجد قوائم قراءة بعد. أنشئ قائمتك الأولى أعلاه.",
+    "deleteList": "حذف القائمة",
+    "removeBook": "إزالة",
+    "exportPdf": "تصدير PDF",
+    "exportCsv": "تصدير CSV",
+    "bookCount": "{{count}} كتب",
+    "addToList": "حفظ في قائمة",
+    "addedToList": "تمت الإضافة إلى قائمة القراءة.",
+    "noListsYet": "لم يتم إنشاء قوائم قراءة بعد."
+  },
+  "requestBook": {
+    "navLabel": "اطلب كتاباً",
+    "title": "اطلب كتاباً",
+    "subtitle": "لم تجد طبعة محددة في فهرسنا؟ أخبرنا بالعنوان أو رقم ردمك وسيسعى فريقنا لتوفيرها.",
+    "bookTitle": "عنوان الكتاب",
+    "author": "المؤلف",
+    "isbn": "ردمك-10 أو ردمك-13",
+    "language": "اللغة",
+    "email": "بريدك الإلكتروني",
+    "notes": "ملاحظات إضافية",
+    "submit": "إرسال الطلب",
+    "submitting": "جارٍ الإرسال...",
+    "success": "شكراً لك! تم استلام طلب الكتاب بنجاح."
   }
 }

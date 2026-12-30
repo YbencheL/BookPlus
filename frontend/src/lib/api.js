@@ -33,7 +33,7 @@ async function request(path, { method = 'GET', body, token, signal } = {}) {
     if (err.name === 'AbortError') {
       throw err;
     }
-    throw new ApiError('Unable to reach the LivreMoi.ma server. Please try again in a moment.');
+    throw new ApiError('Unable to reach the BookMe.ma server. Please try again in a moment.');
   }
 
   const contentType = response.headers.get('content-type') || '';
@@ -154,6 +154,14 @@ export function getBookByIsbn(isbn, { signal } = {}) {
   return request(`/books/isbn/${encodeURIComponent(isbn)}`, { signal });
 }
 
+export function subscribeStockAlert(bookId, email, { signal } = {}) {
+  return request(`/books/${encodeURIComponent(bookId)}/stock-alerts`, {
+    method: 'POST',
+    body: { email },
+    signal,
+  });
+}
+
 export function registerUser(payload, { signal } = {}) {
   return request('/auth/register', { method: 'POST', body: payload, signal });
 }
@@ -201,6 +209,37 @@ export function removeCartItem(token, itemId, { signal } = {}) {
 
 export function placeOrder(token, payload, { signal } = {}) {
   return request('/orders', { method: 'POST', body: payload, token, signal });
+}
+
+export function placeGuestOrder(payload, { signal } = {}) {
+  return request('/orders/guest', { method: 'POST', body: payload, signal });
+}
+
+export function trackOrderByEmail(orderNumber, email, { signal } = {}) {
+  return request(
+    `/orders/track/${encodeURIComponent(orderNumber)}?email=${encodeURIComponent(email)}`,
+    { signal },
+  );
+}
+
+export function getNotifications(token, { signal } = {}) {
+  return request('/notifications', { token, signal });
+}
+
+export function markNotificationRead(token, id, { signal } = {}) {
+  return request(`/notifications/${encodeURIComponent(id)}/read`, {
+    method: 'PATCH',
+    token,
+    signal,
+  });
+}
+
+export function markAllNotificationsRead(token, { signal } = {}) {
+  return request('/notifications/read-all', {
+    method: 'PATCH',
+    token,
+    signal,
+  });
 }
 
 export function getMyOrders(token, { signal } = {}) {
@@ -285,7 +324,7 @@ export async function exportFavorites(token, format = 'csv', { signal } = {}) {
     if (err.name === 'AbortError') {
       throw err;
     }
-    throw new ApiError('Unable to reach the LivreMoi.ma server. Please try again in a moment.');
+    throw new ApiError('Unable to reach the BookMe.ma server. Please try again in a moment.');
   }
 
   if (!response.ok) {
@@ -303,13 +342,20 @@ export async function exportFavorites(token, format = 'csv', { signal } = {}) {
     );
   }
 
-  const fallbackFilename = `livremoiplus-favorites.${normalizedFormat}`;
+  const fallbackFilename = `bookme-favorites.${normalizedFormat}`;
   const filename = parseContentDispositionFilename(
     response.headers.get('content-disposition'),
     fallbackFilename,
   );
   const blob = await response.blob();
   return { blob, filename };
+}
+
+export function lookupBookByIsbn(token, isbn, { signal } = {}) {
+  return request(`/admin/books/isbn-lookup?isbn=${encodeURIComponent(isbn)}`, {
+    token,
+    signal,
+  });
 }
 
 export function importBookByIsbn(token, isbn, payload, { signal } = {}) {
@@ -370,6 +416,148 @@ export function getAdminOrders(token, { signal } = {}) {
 
 export function updateOrderStatus(token, orderId, status, { signal } = {}) {
   return request(`/admin/orders/${encodeURIComponent(orderId)}/status`, {
+    method: 'PATCH',
+    body: { status },
+    token,
+    signal,
+  });
+}
+
+export function getAdminAnalytics(token, lowStockThreshold = 5, { signal } = {}) {
+  return request(
+    `/admin/analytics?lowStockThreshold=${encodeURIComponent(lowStockThreshold)}`,
+    { token, signal },
+  );
+}
+
+export function quickUpdateBook(token, id, payload, { signal } = {}) {
+  return request(`/admin/books/${encodeURIComponent(id)}/quick-update`, {
+    method: 'PATCH',
+    body: payload,
+    token,
+    signal,
+  });
+}
+
+async function downloadExport(path, format, token, fallbackFilename, { signal } = {}) {
+  const normalizedFormat = String(format || 'csv').toLowerCase() === 'pdf' ? 'pdf' : 'csv';
+  const headers = {
+    Accept:
+      normalizedFormat === 'pdf'
+        ? 'application/pdf, application/json;q=0.9, */*;q=0.8'
+        : 'text/csv, application/json;q=0.9, */*;q=0.8',
+  };
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  let response;
+  try {
+    response = await fetch(`${API_BASE}${path}?format=${encodeURIComponent(normalizedFormat)}`, {
+      method: 'GET',
+      headers,
+      signal,
+    });
+  } catch (err) {
+    if (err.name === 'AbortError') {
+      throw err;
+    }
+    throw new ApiError('Unable to reach the BookMe.ma server. Please try again in a moment.');
+  }
+
+  if (!response.ok) {
+    const contentType = response.headers.get('content-type') || '';
+    const isJson = contentType.includes('application/json');
+    const payload = isJson ? await response.json().catch(() => null) : null;
+    throw new ApiError(
+      payload?.message || payload?.error || `Request failed (${response.status})`,
+      {
+        status: payload?.status ?? response.status,
+        error: payload?.error ?? response.statusText,
+        fieldErrors: payload?.fieldErrors ?? null,
+        timestamp: payload?.timestamp ?? null,
+      },
+    );
+  }
+
+  const filename = parseContentDispositionFilename(
+    response.headers.get('content-disposition'),
+    fallbackFilename,
+  );
+  const blob = await response.blob();
+  return { blob, filename };
+}
+
+export function getReadingLists(token, { signal } = {}) {
+  return request('/reading-lists', { token, signal });
+}
+
+export function createReadingList(token, payload, { signal } = {}) {
+  return request('/reading-lists', {
+    method: 'POST',
+    body: payload,
+    token,
+    signal,
+  });
+}
+
+export function deleteReadingList(token, listId, { signal } = {}) {
+  return request(`/reading-lists/${encodeURIComponent(listId)}`, {
+    method: 'DELETE',
+    token,
+    signal,
+  });
+}
+
+export function addBookToReadingList(token, listId, bookId, { signal } = {}) {
+  return request(
+    `/reading-lists/${encodeURIComponent(listId)}/books/${encodeURIComponent(bookId)}`,
+    {
+      method: 'POST',
+      token,
+      signal,
+    },
+  );
+}
+
+export function removeBookFromReadingList(token, listId, bookId, { signal } = {}) {
+  return request(
+    `/reading-lists/${encodeURIComponent(listId)}/books/${encodeURIComponent(bookId)}`,
+    {
+      method: 'DELETE',
+      token,
+      signal,
+    },
+  );
+}
+
+export function exportReadingList(token, listId, format = 'pdf', { signal } = {}) {
+  const normalizedFormat = String(format || 'pdf').toLowerCase() === 'csv' ? 'csv' : 'pdf';
+  return downloadExport(
+    `/reading-lists/${encodeURIComponent(listId)}/export`,
+    normalizedFormat,
+    token,
+    `bookme-list-${listId}.${normalizedFormat}`,
+    { signal },
+  );
+}
+
+export function submitBookRequest(payload, token = null, { signal } = {}) {
+  return request('/book-requests', {
+    method: 'POST',
+    body: payload,
+    token: token || undefined,
+    signal,
+  });
+}
+
+export function getAdminBookRequests(token, status, { signal } = {}) {
+  const query = status && status !== 'ALL' ? `?status=${encodeURIComponent(status)}` : '';
+  return request(`/admin/book-requests${query}`, { token, signal });
+}
+
+export function updateBookRequestStatus(token, id, status, { signal } = {}) {
+  return request(`/admin/book-requests/${encodeURIComponent(id)}/status`, {
     method: 'PATCH',
     body: { status },
     token,

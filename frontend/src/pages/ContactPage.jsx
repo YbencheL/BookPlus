@@ -193,7 +193,7 @@ export default function ContactPage() {
                 <p className="text-label-sm mt-0.5">
                   {t('contact.submittedBody')}{' '}
                   <a
-                    href="mailto:contact@livremoi.ma"
+                    href="mailto:contact@bookme.ma"
                     dir="ltr"
                     className="underline"
                   >
@@ -236,13 +236,13 @@ export default function ContactPage() {
               {t('contact.whatsappDesc')}
             </p>
             <a
-              href="https://wa.me/212600123456"
+              href="https://wa.me/212600000000"
               target="_blank"
               rel="noopener noreferrer"
               dir="ltr"
               className="mt-1 inline-flex items-center gap-1.5 text-label-md text-on-secondary-container underline self-start"
             >
-              +212 6 00 12 34 56
+              +212 6 00 00 00 00
             </a>
           </div>
         </aside>
